@@ -48,7 +48,7 @@ export function getDashboardSummaryIconSize(viewportWidth: number) {
 }
 
 export function getDashboardSummaryIconRadius(viewportWidth: number) {
-  return Math.round(getDashboardSummaryIconSize(viewportWidth) * 0.42);
+  return Math.round(getDashboardSummaryIconSize(viewportWidth) * 0.26);
 }
 
 export function getDashboardSummaryGlyphSize(viewportWidth: number) {

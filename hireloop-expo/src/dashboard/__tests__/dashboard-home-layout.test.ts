@@ -65,11 +65,11 @@ describe('dashboard home responsive layout', () => {
     expect(getDashboardSummaryIconSize(1200)).toBe(56);
   });
 
-  test('menjaga sudut ikon sebagai squircle yang mendekati lingkaran', () => {
-    expect(getDashboardSummaryIconRadius(320)).toBe(18);
-    expect(getDashboardSummaryIconRadius(390)).toBe(21);
-    expect(getDashboardSummaryIconRadius(430)).toBe(22);
-    expect(getDashboardSummaryIconRadius(1200)).toBe(24);
+  test('menjaga ikon berbentuk kotak dengan sudut lembut', () => {
+    expect(getDashboardSummaryIconRadius(320)).toBe(11);
+    expect(getDashboardSummaryIconRadius(390)).toBe(13);
+    expect(getDashboardSummaryIconRadius(430)).toBe(14);
+    expect(getDashboardSummaryIconRadius(1200)).toBe(15);
   });
 
   test('menskalakan glyph indikator berdasarkan lebar container aktual', () => {

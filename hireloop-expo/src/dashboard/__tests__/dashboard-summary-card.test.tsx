@@ -68,7 +68,7 @@ describe('dashboard summary card', () => {
     const iconStyle = StyleSheet.flatten(screen.getByTestId('dashboard-summary-icon-0').props.style);
     const shadowStyle = StyleSheet.flatten(screen.getByTestId('dashboard-summary-icon-shadow-0').props.style);
     expect(iconStyle.backgroundColor).toBe('#00195E');
-    expect(iconStyle.borderRadius).toBe(21);
+    expect(iconStyle.borderRadius).toBe(13);
     expect(shadowStyle.width).toBe(50);
     expect(shadowStyle.height).toBe(50);
     expect(shadowStyle.shadowOpacity).toBe(0.22);

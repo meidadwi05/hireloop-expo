@@ -53,6 +53,8 @@ describe('AccountSettingsScreen', () => {
     expect(screen.getByText('Ubah Kata Sandi')).toBeTruthy();
     expect(screen.getByText('Kebijakan Privasi')).toBeTruthy();
     expect(screen.getByText('Syarat & Ketentuan')).toBeTruthy();
+    expect(screen.getByText('Keluar')).toBeTruthy();
+    expect(screen.queryByText('Keluar Akun')).toBeNull();
 
     const passwordRow = screen.getByLabelText('Ubah Kata Sandi');
     expect(StyleSheet.flatten(passwordRow.props.style).minHeight).toBe(68);

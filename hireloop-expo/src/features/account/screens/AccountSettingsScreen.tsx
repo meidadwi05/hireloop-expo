@@ -172,7 +172,7 @@ export function AccountSettingsScreen() {
           ) : (
             <Ionicons name="log-out-outline" size={21} color={profileColors.red} />
           )}
-          <Text style={styles.logoutText}>{logoutPending ? 'Keluar...' : 'Keluar Akun'}</Text>
+          <Text style={styles.logoutText}>{logoutPending ? 'Keluar...' : 'Keluar'}</Text>
         </Pressable>
 
         <Text style={styles.footer}>HireLoop</Text>
