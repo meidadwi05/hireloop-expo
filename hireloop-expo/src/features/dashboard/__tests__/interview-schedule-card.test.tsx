@@ -26,11 +26,20 @@ function interview(overrides: Partial<DashboardInterview> = {}): DashboardInterv
 describe('InterviewScheduleCard', () => {
   it('menampilkan hanya tombol detail untuk interview online', () => {
     const onDetail = jest.fn();
-    const screen = render(<InterviewScheduleCard compact={false} interview={interview()} onDetail={onDetail} />);
+    const screen = render(
+      <InterviewScheduleCard
+        compact={false}
+        interview={interview({location_platform: 'Zoom Meeting', meeting_link: null})}
+        onDetail={onDetail}
+      />,
+    );
 
     fireEvent.press(screen.getByText('Detail'));
 
     expect(screen.getByTestId('interview-card-chevron')).toBeTruthy();
+    expect(screen.getByTestId('interview-date-dot')).toBeTruthy();
+    expect(screen.getByTestId('interview-zoom-icon')).toBeTruthy();
+    expect(screen.getByText('Zoom')).toBeTruthy();
     expect(screen.queryByText('Gabung Interview')).toBeNull();
     expect(StyleSheet.flatten(screen.getByTestId('interview-card-actions').props.style).justifyContent).toBe('flex-end');
     expect(onDetail).toHaveBeenCalledTimes(1);
@@ -47,6 +56,7 @@ describe('InterviewScheduleCard', () => {
     );
 
     expect(screen.queryByText('Gabung Interview')).toBeNull();
+    expect(screen.queryByTestId('interview-zoom-icon')).toBeNull();
     expect(screen.getByText('Detail Lokasi')).toBeTruthy();
     fireEvent.press(screen.getByText('Detail Lokasi'));
     expect(onDetail).toHaveBeenCalledTimes(1);
@@ -62,6 +72,7 @@ describe('InterviewScheduleCard', () => {
     );
 
     expect(screen.queryByText('Gabung Interview')).toBeNull();
+    expect(screen.queryByTestId('interview-zoom-icon')).toBeNull();
     expect(screen.getByText('Detail')).toBeTruthy();
   });
 });

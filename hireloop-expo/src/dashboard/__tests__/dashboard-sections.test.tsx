@@ -1,5 +1,6 @@
 import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import * as Linking from 'expo-linking';
+import {router} from 'expo-router';
 import React from 'react';
 import {processColor, StyleSheet} from 'react-native';
 
@@ -12,6 +13,7 @@ import {
 } from '../DashboardHome';
 
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
+jest.mock('expo-router', () => ({router: {push: jest.fn()}}));
 
 jest.mock('expo-linking', () => ({
   canOpenURL: jest.fn(async () => true),
@@ -32,12 +34,14 @@ describe('dashboard sections', () => {
       <NearestInterviewCard
         interviews={[{
           id: 7,
+          job_reference_type: 'job-posting',
+          job_reference_id: 107,
           date: '2026-10-27',
           agenda: 'Interview tahap awal',
           time: '10:00',
           mode: 'online',
           location: null,
-          meeting_link: 'https://example.test/meeting',
+          meeting_link: 'https://zoom.us/j/7',
           role_taxonomy_name: 'Product Designer',
           candidate_name: 'Zaki',
           company_name: 'Tech Solutions Indonesia',
@@ -48,7 +52,15 @@ describe('dashboard sections', () => {
     expect(screen.getByText('Interview Terdekat')).toBeTruthy();
     expect(screen.getByText('Product Designer')).toBeTruthy();
     expect(screen.getByText(/Tech Solutions Indonesia/)).toBeTruthy();
-    expect(screen.getByText(/Online/)).toBeTruthy();
+    expect(screen.getByText('Online ·')).toBeTruthy();
+    expect(screen.getByTestId('interview-zoom-icon')).toBeTruthy();
+    expect(screen.getByText('Zoom')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('interview-date-dot').props.style)).toMatchObject({
+      position: 'absolute',
+      top: 6,
+      left: 5,
+      backgroundColor: '#FFFFFF',
+    });
     expect(screen.getByText('Gabung Interview')).toBeTruthy();
     expect(screen.getByText('Detail')).toBeTruthy();
     expect(screen.getByTestId('dashboard-interview-card-chevron')).toBeTruthy();
@@ -72,8 +84,10 @@ describe('dashboard sections', () => {
 
     fireEvent.press(screen.getByTestId('dashboard-interview-card-chevron'));
 
-    expect(screen.getByTestId('interview-detail-modal')).toBeTruthy();
-    expect(screen.getByText('Jadwal Interview')).toBeTruthy();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(candidate)/applications/[source]/[id]',
+      params: {source: 'job-posting', id: '107'},
+    });
   });
 
   it('membuka tautan interview langsung dari tombol gabung', async () => {
@@ -94,6 +108,7 @@ describe('dashboard sections', () => {
       />,
     );
 
+    expect(screen.queryByTestId('interview-zoom-icon')).toBeNull();
     fireEvent.press(screen.getByText('Gabung Interview'));
 
     await waitFor(() => {
@@ -102,11 +117,13 @@ describe('dashboard sections', () => {
     });
   });
 
-  it('menyembunyikan tombol gabung dan menampilkan detail lokasi untuk interview offline', () => {
+  it('menampilkan lokasi dan membuka detail lamaran untuk interview offline', () => {
     const screen = render(
       <NearestInterviewCard
         interviews={[{
           id: 8,
+          job_reference_type: 'project-lowongan',
+          job_reference_id: 108,
           date: '2026-12-08',
           agenda: 'sesi 1',
           time: '14:09',
@@ -123,16 +140,16 @@ describe('dashboard sections', () => {
     );
 
     expect(screen.queryByText('Gabung Interview')).toBeNull();
+    expect(screen.queryByTestId('interview-zoom-icon')).toBeNull();
+    expect(screen.getByText('asd - asd asd st')).toBeTruthy();
     expect(screen.getByText('Detail Lokasi')).toBeTruthy();
 
     fireEvent.press(screen.getByText('Detail Lokasi'));
 
-    expect(screen.getByText('sesi 1')).toBeTruthy();
-    expect(screen.getByText('Jadwal Anda')).toBeTruthy();
-    expect(screen.getByText('Admin utama')).toBeTruthy();
-    expect(screen.getByText('ALAMAT INTERVIEW')).toBeTruthy();
-    expect(screen.getAllByText('asd - asd asd st')).toHaveLength(2);
-    expect(screen.getByText('Buka Maps')).toBeTruthy();
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/(candidate)/applications/[source]/[id]',
+      params: {source: 'project-lowongan', id: '108'},
+    });
   });
 
   it('menampilkan empty state saat jadwal interview belum tersedia', () => {

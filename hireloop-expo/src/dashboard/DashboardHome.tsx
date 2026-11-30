@@ -23,6 +23,7 @@ import {applicationDetailRoute} from '../features/applications/application-detai
 import {canCompleteApplicationRequirements} from '../features/applications/applications.mapper';
 import type {CandidateApplication} from '../features/applications/applications.types';
 import {applicationStatePresentation, formatApplicationDate} from '../features/applications/components/applications.ui';
+import {InterviewCardMode, InterviewDateDot} from '../features/dashboard/components/InterviewCardMeta';
 import type {DashboardInterview} from '../features/dashboard/dashboard.types';
 import {useDashboardHome} from '../features/dashboard/hooks/use-dashboard-home';
 import {openInterviewApplication} from '../features/dashboard/interview-application-route';
@@ -347,6 +348,7 @@ function InterviewContent({compact, dateWidth, interview, onDetail, onJoin}: {
     <View style={styles.interviewContent}>
       <View testID="interview-date-block" style={[styles.dateBlock, {width: dateWidth}]}>
         <View testID="interview-date-primary" style={styles.datePrimary}>
+          <InterviewDateDot />
           <Text style={styles.dateDay}>{day}</Text>
           <Text style={styles.dateMonth}>{month}</Text>
           <Text style={styles.dateRelative}>{getRelativeDayLabel(interview.date)}</Text>
@@ -370,11 +372,7 @@ function InterviewContent({compact, dateWidth, interview, onDetail, onJoin}: {
           </Pressable>
         </View>
         <Text numberOfLines={1} style={styles.activityCompany}>{interview.company_name ?? 'HireLoop Recruitment'}</Text>
-        <View style={styles.activityMode}>
-          <Ionicons name={interview.mode === 'online' ? 'videocam-outline' : 'location-outline'} size={17} color={C.blue} />
-          <Text numberOfLines={1} style={styles.activityModeText}>{interview.mode === 'online' ? 'Online · Zoom' : interview.location ?? 'Interview Offline'}</Text>
-          {interview.mode === 'online' && <View style={styles.zoomBadge}><Text style={styles.zoomBadgeText}>zoom</Text></View>}
-        </View>
+        <InterviewCardMode interview={interview} variant="dashboard" />
         <View style={[styles.interviewButtons, compact && styles.interviewButtonsCompact]}>
           {interview.mode === 'online' ? (
             <Pressable
@@ -929,10 +927,6 @@ const styles = StyleSheet.create({
   activityRoleCompact: {fontSize: 12.5, lineHeight: 16},
   activityChevron: {width: 24, height: 24, marginLeft: 2, alignItems: 'center', justifyContent: 'center'},
   activityCompany: {fontFamily: F.regular, fontSize: 9, color: C.muted, marginTop: 1},
-  activityMode: {flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5},
-  activityModeText: {fontFamily: F.medium, fontSize: 9.5, color: '#454B57', flexShrink: 1},
-  zoomBadge: {backgroundColor: '#2D68FF', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 2},
-  zoomBadgeText: {fontFamily: F.bold, fontSize: 6.5, color: 'white'},
   interviewButtons: {flexDirection: 'row', gap: 6, marginTop: 'auto', paddingTop: 6},
   interviewButtonsCompact: {flexDirection: 'row', gap: 6},
   interviewButtonCompact: {minHeight: 38},

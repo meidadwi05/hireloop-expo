@@ -8,6 +8,7 @@ import {
   interviewPosition,
 } from '../dashboard.interviews';
 import type {DashboardInterview} from '../dashboard.types';
+import {InterviewCardMode, InterviewDateDot} from './InterviewCardMeta';
 
 const F = {
   regular: 'PlusJakartaSans_400Regular',
@@ -41,6 +42,7 @@ function DateBlock({compact, interview}: {compact: boolean; interview: Dashboard
   return (
     <View style={[styles.dateBlock, compact && styles.dateBlockCompact]}>
       <View style={styles.dateMain}>
+        <InterviewDateDot />
         <Text style={[styles.dateDay, compact && styles.dateDayCompact]}>{value.day}</Text>
         <Text style={styles.dateMonth}>{value.month}</Text>
         <Text numberOfLines={1} style={styles.dateRelative}>{relativeDay(interview.date)}</Text>
@@ -62,9 +64,6 @@ export function InterviewScheduleCard({
   onDetail: () => void;
 }) {
   const online = interview.mode === 'online';
-  const modeText = online
-    ? interview.location_platform || interview.method || 'Online Interview'
-    : interview.location || 'Lokasi menyusul';
   const stage = interview.stage_name || interview.interview_type || interview.category || interview.agenda;
 
   return (
@@ -91,10 +90,7 @@ export function InterviewScheduleCard({
               </Pressable>
             </View>
             <Text numberOfLines={1} style={styles.company}>{interviewCompany(interview)}</Text>
-            <View style={styles.modeRow}>
-              <Ionicons name={online ? 'videocam-outline' : 'location-outline'} size={14} color="#0876E8" />
-              <Text numberOfLines={1} style={styles.modeText}>{modeText}</Text>
-            </View>
+            <InterviewCardMode interview={interview} variant="schedule" />
             {stage ? <View style={styles.stageBadge}><Text numberOfLines={1} style={styles.stageText}>{stage}</Text></View> : null}
           </View>
         </View>
@@ -143,8 +139,6 @@ const styles = StyleSheet.create({
   positionCompact: {fontSize: 11.5, lineHeight: 15},
   cardChevron: {width: 28, height: 28, flexShrink: 0, alignItems: 'center', justifyContent: 'center', marginTop: -5, marginRight: -3},
   company: {fontFamily: F.regular, fontSize: 9, lineHeight: 12, color: '#667085', marginTop: 2},
-  modeRow: {flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5},
-  modeText: {flex: 1, minWidth: 0, fontFamily: F.medium, fontSize: 8.5, lineHeight: 12, color: '#344054'},
   stageBadge: {maxWidth: '100%', alignSelf: 'flex-start', borderRadius: 9, backgroundColor: '#EAF2FF', paddingHorizontal: 7, paddingVertical: 3, marginTop: 5},
   stageText: {fontFamily: F.semibold, fontSize: 7.5, color: '#1F63D8'},
   actions: {minHeight: 38, flexDirection: 'row', justifyContent: 'flex-end', marginTop: 6},
