@@ -25,11 +25,6 @@ if (firebaseConfigured) {
   const serviceWorkerPath = path.resolve(workboxConfig.swDest);
   const generatedServiceWorker = await readFile(serviceWorkerPath, 'utf8');
   const firebaseBootstrap = `
-importScripts(
-  "https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js",
-  "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js"
-);
-
 function hireloopPushDestination(actionUrl) {
   if (typeof actionUrl !== "string") return "/notifications";
   const path = actionUrl.split("?")[0].replace(/\\\/$/, "").toLowerCase();
@@ -47,8 +42,10 @@ function hireloopPushDestination(actionUrl) {
 self.addEventListener("notificationclick", function (event) {
   event.stopImmediatePropagation();
   event.notification.close();
-  const message = event.notification && event.notification.data && event.notification.data.FCM_MSG;
-  const destination = hireloopPushDestination(message && message.data && message.data.action_url);
+  const notificationData = event.notification.data || {};
+  const destination = hireloopPushDestination(
+    notificationData.hireloopActionUrl ?? notificationData.FCM_MSG?.data?.action_url
+  );
   const targetUrl = new URL(destination, self.location.origin).href;
   event.waitUntil(
     clients.matchAll({type: "window", includeUncontrolled: true}).then(function (windows) {
@@ -61,8 +58,21 @@ self.addEventListener("notificationclick", function (event) {
   );
 });
 
+importScripts(
+  "https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js",
+  "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js"
+);
 firebase.initializeApp(${JSON.stringify(firebaseConfig)});
-firebase.messaging();
+firebase.messaging().onBackgroundMessage(function (payload) {
+  if (payload.notification) return; // FCM already presents notification messages.
+  const data = payload.data || {};
+  return self.registration.showNotification(data.title || "HireLoop", {
+    body: data.body || "Ada pembaruan untuk akun Anda.",
+    icon: "/icon-192.png",
+    tag: payload.messageId,
+    data: { hireloopActionUrl: data.action_url }
+  });
+});
 `;
   await writeFile(serviceWorkerPath, `${firebaseBootstrap}\n${generatedServiceWorker}`, 'utf8');
   console.log('Firebase Messaging ditambahkan ke service worker PWA.');

@@ -1,0 +1,3 @@
+# Firebase configuration and service-account files are provided outside Git.
+google-services.json
+*-firebase-adminsdk-*.json
