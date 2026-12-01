@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "706004825578",
-    "project_id": "hireloop-mobile-app",
-    "storage_bucket": "hireloop-mobile-app.firebasestorage.app"
+    "project_number": "732169164894",
+    "project_id": "hireloop-app-e4576",
+    "storage_bucket": "hireloop-app-e4576.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:706004825578:android:4b916d2c5e3f727fe82e93",
+        "mobilesdk_app_id": "1:732169164894:android:b09e060ae44dfe3d817ccf",
         "android_client_info": {
-          "package_name": "com.proven.hireloop"
+          "package_name": "com.pfi.hireloopapp"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDplxekdEYUTVaIp_zkKvXfUebgGtWcWhU"
+          "current_key": "AIzaSyBSejOKqvlcH315d9ozybdJP91OeGz4bxk"
         }
       ],
       "services": {
@@ -26,7 +26,7 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:706004825578:android:daa9e3fe5eec3370e82e93",
+        "mobilesdk_app_id": "1:732169164894:android:4c54ab571068afbe817ccf",
         "android_client_info": {
           "package_name": "com.provenforceindonesia.hireloop"
         }
@@ -34,26 +34,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDplxekdEYUTVaIp_zkKvXfUebgGtWcWhU"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:706004825578:android:77a0fc8e1319c699e82e93",
-        "android_client_info": {
-          "package_name": "com.provenforceindonesia.hireloop_proven"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDplxekdEYUTVaIp_zkKvXfUebgGtWcWhU"
+          "current_key": "AIzaSyBSejOKqvlcH315d9ozybdJP91OeGz4bxk"
         }
       ],
       "services": {
