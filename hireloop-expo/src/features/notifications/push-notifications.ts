@@ -6,27 +6,34 @@ import {Alert, AppState, Linking, Platform} from 'react-native';
 
 import {toAppApiError} from '../../core/api/api-error';
 import {notificationsApi} from './api/notifications.api';
-import type {CandidateNotification, CandidateNotificationMeta, InterviewPushStatus, NotificationLevel} from './notifications.types';
+import type {CandidateNotification, CandidateNotificationMeta, NotificationLevel, RecruitmentPushStatus} from './notifications.types';
 
 export type PushNotificationCleanup = () => void;
 
 const TOKEN_STORAGE_KEY = 'hireloop.native-push-token';
 const PERMISSION_OFFER_KEY = 'hireloop.native-push-permission-offered';
-const INTERVIEW_CHANNEL = 'recruitment-interview';
+const RECRUITMENT_CHANNEL = 'recruitment-interview';
+const RECRUITMENT_CATEGORY = 'candidate-recruitment';
+const LEGACY_INTERVIEW_CATEGORY = 'recruitment-interview';
 let syncForSession: (() => Promise<void>) | undefined;
 let registration: Promise<void> | undefined;
 let offeringPermission = false;
-let pushStatus: InterviewPushStatus = 'unsupported';
+let pushStatus: RecruitmentPushStatus = 'unsupported';
 const statusListeners = new Set<() => void>();
 
 Notifications.setNotificationHandler({
   handleNotification: async notification => ({
     shouldPlaySound: false,
     shouldSetBadge: true,
-    shouldShowBanner: notification.request.content.data?.native_category !== INTERVIEW_CHANNEL,
+    shouldShowBanner: !isRecruitmentPushData(notification.request.content.data),
     shouldShowList: true,
   }),
 });
+
+function isRecruitmentPushData(data: Record<string, unknown> | undefined): boolean {
+  const category = data?.native_category;
+  return category === RECRUITMENT_CATEGORY || category === LEGACY_INTERVIEW_CATEGORY;
+}
 
 function asLevel(value: unknown): NotificationLevel {
   return value === 'success' || value === 'warning' || value === 'error' ? value : 'info';
@@ -51,26 +58,26 @@ function supportsPush(): boolean {
   return Device.isDevice && Constants.appOwnership !== 'expo' && Platform.OS !== 'web';
 }
 
-export function getInterviewPushStatus(): InterviewPushStatus {
+export function getRecruitmentPushStatus(): RecruitmentPushStatus {
   return pushStatus;
 }
 
-export function subscribeToInterviewPushStatus(listener: () => void): () => void {
+export function subscribeToRecruitmentPushStatus(listener: () => void): () => void {
   statusListeners.add(listener);
   return () => {statusListeners.delete(listener);};
 }
 
-function setPushStatus(status: InterviewPushStatus): void {
+function setPushStatus(status: RecruitmentPushStatus): void {
   if (pushStatus === status) return;
   pushStatus = status;
   statusListeners.forEach(listener => listener());
 }
 
-export async function enableInterviewPush(): Promise<void> {
+export async function enableRecruitmentPush(): Promise<void> {
   if (!supportsPush() || !syncForSession) return;
   const session = syncForSession;
   try {
-    await prepareChannel();
+    await prepareRecruitmentChannel();
     const current = await Notifications.getPermissionsAsync();
     if (syncForSession !== session) return;
     if (!current.granted && !current.canAskAgain) {
@@ -84,17 +91,18 @@ export async function enableInterviewPush(): Promise<void> {
       return;
     }
     await registration;
-    if (getInterviewPushStatus() !== 'registered') await session();
-  } catch {
+    if (getRecruitmentPushStatus() !== 'registered') await session();
+  } catch (error) {
+    console.warn('[PushNotifications] Failed to enable recruitment notifications.', error);
     if (syncForSession === session) setPushStatus('permission-error');
   }
 }
 
-async function prepareChannel(): Promise<void> {
+async function prepareRecruitmentChannel(): Promise<void> {
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(INTERVIEW_CHANNEL, {
+    await Notifications.setNotificationChannelAsync(RECRUITMENT_CHANNEL, {
       importance: Notifications.AndroidImportance.HIGH,
-      name: 'Jadwal Interview',
+      name: 'Pembaruan Rekrutmen',
       sound: 'default',
     });
   }
@@ -116,9 +124,9 @@ async function retryOnce<T>(
 }
 
 async function syncToken(isActive: () => boolean): Promise<void> {
-  let failure: InterviewPushStatus = 'permission-error';
+  let failure: RecruitmentPushStatus = 'permission-error';
   try {
-    await prepareChannel();
+    await prepareRecruitmentChannel();
     const permission = await Notifications.getPermissionsAsync();
     if (!isActive()) return;
     if (!permission.granted) {
@@ -130,6 +138,7 @@ async function syncToken(isActive: () => boolean): Promise<void> {
     failure = 'token-error';
     const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
     if (typeof projectId !== 'string' || !projectId) {
+      console.warn('[PushNotifications] EAS projectId is unavailable.');
       setPushStatus(failure);
       return;
     }
@@ -152,7 +161,8 @@ async function syncToken(isActive: () => boolean): Promise<void> {
     );
     await AsyncStorage.setItem(TOKEN_STORAGE_KEY, token);
     if (isActive()) setPushStatus('registered');
-  } catch {
+  } catch (error) {
+    console.warn(`[PushNotifications] Registration failed at ${failure}.`, error);
     if (isActive()) setPushStatus(failure);
   }
 }
@@ -180,24 +190,24 @@ export async function registerPushNotifications(): Promise<PushNotificationClean
   };
 }
 
-export async function offerInterviewPushPermission(): Promise<void> {
+export async function offerRecruitmentPushPermission(): Promise<void> {
   if (!supportsPush() || offeringPermission) return;
   offeringPermission = true;
   const session = syncForSession;
   try {
-    await prepareChannel();
+    await prepareRecruitmentChannel();
     const permission = await Notifications.getPermissionsAsync();
     if (permission.granted || !permission.canAskAgain
         || await AsyncStorage.getItem(PERMISSION_OFFER_KEY)) return;
     if (!session || syncForSession !== session) return;
     await AsyncStorage.setItem(PERMISSION_OFFER_KEY, '1');
     Alert.alert(
-      'Aktifkan notifikasi interview?',
-      'HireLoop dapat memberi tahu Anda ketika undangan interview masuk atau jadwalnya berubah.',
+      'Aktifkan notifikasi rekrutmen?',
+      'HireLoop dapat memberi tahu Anda saat status lamaran, jadwal seleksi, atau hasil rekrutmen diperbarui.',
       [
         {text: 'Nanti', style: 'cancel'},
         {text: 'Aktifkan', onPress: () => {
-          if (syncForSession === session) void enableInterviewPush();
+          if (syncForSession === session) void enableRecruitmentPush();
         }},
       ],
     );
@@ -223,3 +233,9 @@ export function clearLocalPushToken(): void {
   syncForSession = undefined;
   setPushStatus('unsupported');
 }
+
+/** @deprecated Compatibility aliases for callers shipped before recruitment push was generalized. */
+export const enableInterviewPush = enableRecruitmentPush;
+export const getInterviewPushStatus = getRecruitmentPushStatus;
+export const offerInterviewPushPermission = offerRecruitmentPushPermission;
+export const subscribeToInterviewPushStatus = subscribeToRecruitmentPushStatus;

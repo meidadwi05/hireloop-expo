@@ -5,7 +5,7 @@ import {router} from 'expo-router';
 import React from 'react';
 
 import {notificationsApi} from '../api/notifications.api';
-import {InterviewPushBanner} from '../components/InterviewPushBanner';
+import {RecruitmentPushBanner} from '../components/RecruitmentPushBanner';
 
 jest.mock('expo-router', () => ({router: {push: jest.fn()}, useRootNavigationState: () => ({key: 'root'})}));
 jest.mock('react-native-safe-area-context', () => ({useSafeAreaInsets: () => ({top: 24})}));
@@ -44,7 +44,7 @@ beforeEach(() => jest.clearAllMocks());
 function renderBanner(userId: string) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <InterviewPushBanner userId={userId} />
+      <RecruitmentPushBanner userId={userId} />
     </QueryClientProvider>,
   );
 }
@@ -60,6 +60,36 @@ test('foreground banner opens the exact application once and marks its inbox ent
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/(candidate)/applications/[source]/[id]',
     params: {source: 'project-lowongan', id: '9', applicationId: '17', interviewStage: 'Interview HR'},
+  });
+});
+
+test('foreground screening banner opens the application without interview-only params', async () => {
+  const screeningNotification = {
+    request: {
+      identifier: 'push-78',
+      content: {
+        title: 'Lamaran Masuk Screening',
+        body: 'Lamaran sedang ditinjau.',
+        data: {
+          type: 'application_screening_started',
+          recipient_id: '10',
+          native_category: 'candidate-recruitment',
+          notification_id: '78',
+          action_url: '/lamaran-saya/project-lowongan/9',
+          application_id: 17,
+          recruitment_stage: 'Screening',
+        },
+      },
+    },
+  } as unknown as Notifications.Notification;
+  const screen = renderBanner('10');
+  const receive = jest.mocked(Notifications.addNotificationReceivedListener).mock.calls[0][0];
+  act(() => {receive(screeningNotification);});
+  fireEvent.press(screen.getByText('Lihat Detail'));
+  await waitFor(() => expect(notificationsApi.markRead).toHaveBeenCalledWith('78'));
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/(candidate)/applications/[source]/[id]',
+    params: {source: 'project-lowongan', id: '9', applicationId: '17'},
   });
 });
 

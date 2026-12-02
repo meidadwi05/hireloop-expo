@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import {waitFor} from '@testing-library/react-native';
 
 import {notificationsApi} from '../api/notifications.api';
-import {enableInterviewPush, getInterviewPushStatus, registerPushNotifications} from '../push-notifications';
+import {enableRecruitmentPush, getRecruitmentPushStatus, registerPushNotifications} from '../push-notifications';
 
 jest.mock('expo-device', () => ({isDevice: true}));
 jest.mock('expo-constants', () => ({appOwnership: null, easConfig: {projectId: 'project'}}));
@@ -42,9 +42,9 @@ test('reports active only after the backend accepts the device token', async () 
   );
   dispose = await registerPushNotifications();
   await waitFor(() => expect(notificationsApi.registerDeviceToken).toHaveBeenCalledWith('ExpoPushToken[review]', undefined));
-  expect(getInterviewPushStatus()).toBe('registering');
+  expect(getRecruitmentPushStatus()).toBe('registering');
   completeRegistration();
-  await waitFor(() => expect(getInterviewPushStatus()).toBe('registered'));
+  await waitFor(() => expect(getRecruitmentPushStatus()).toBe('registered'));
 });
 
 test('keeps registration retryable when the backend rejects an already permitted device', async () => {
@@ -52,8 +52,8 @@ test('keeps registration retryable when the backend rejects an already permitted
     .mockRejectedValueOnce({isAxiosError: true, response: {status: 422}})
     .mockResolvedValueOnce(undefined);
   dispose = await registerPushNotifications();
-  await waitFor(() => expect(getInterviewPushStatus()).toBe('server-error'));
-  await enableInterviewPush();
-  expect(getInterviewPushStatus()).toBe('registered');
+  await waitFor(() => expect(getRecruitmentPushStatus()).toBe('server-error'));
+  await enableRecruitmentPush();
+  expect(getRecruitmentPushStatus()).toBe('registered');
   expect(notificationsApi.registerDeviceToken).toHaveBeenCalledTimes(2);
 });

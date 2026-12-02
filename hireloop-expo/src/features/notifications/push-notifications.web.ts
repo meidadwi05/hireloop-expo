@@ -2,7 +2,7 @@ import {router} from 'expo-router';
 
 import {notificationsApi} from './api/notifications.api';
 import {resolveNotificationDestination} from './notifications.navigation';
-import type {CandidateNotification, CandidateNotificationMeta, InterviewPushStatus, NotificationLevel} from './notifications.types';
+import type {CandidateNotification, CandidateNotificationMeta, NotificationLevel, RecruitmentPushStatus} from './notifications.types';
 
 const FIREBASE_VERSION = '11.10.0';
 const TOKEN_STORAGE_KEY = 'hireloop.web-push-token';
@@ -94,19 +94,19 @@ function showForegroundNotification(payload: FirebaseMessagePayload): void {
   };
 }
 
-export function offerInterviewPushPermission(): Promise<void> {
+export function offerRecruitmentPushPermission(): Promise<void> {
   return Promise.resolve();
 }
 
-export function getInterviewPushStatus(): InterviewPushStatus {
+export function getRecruitmentPushStatus(): RecruitmentPushStatus {
   return 'unsupported';
 }
 
-export function subscribeToInterviewPushStatus(): () => void {
+export function subscribeToRecruitmentPushStatus(): () => void {
   return () => undefined;
 }
 
-export function enableInterviewPush(): Promise<void> {
+export function enableRecruitmentPush(): Promise<void> {
   return Promise.resolve();
 }
 
@@ -159,3 +159,9 @@ export async function revokePushNotifications(): Promise<void> {
 export function clearLocalPushToken(): void {
   if (typeof window !== 'undefined') window.localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
+
+/** @deprecated Compatibility aliases for shared callers. */
+export const enableInterviewPush = enableRecruitmentPush;
+export const getInterviewPushStatus = getRecruitmentPushStatus;
+export const offerInterviewPushPermission = offerRecruitmentPushPermission;
+export const subscribeToInterviewPushStatus = subscribeToRecruitmentPushStatus;

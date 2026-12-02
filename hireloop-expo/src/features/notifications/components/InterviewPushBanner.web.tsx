@@ -1,1 +1,2 @@
-export const InterviewPushBanner: typeof import('./InterviewPushBanner').InterviewPushBanner = () => null;
+/** @deprecated Use RecruitmentPushBanner. */
+export {RecruitmentPushBanner as InterviewPushBanner} from './RecruitmentPushBanner';

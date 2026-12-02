@@ -2,13 +2,19 @@ export type NotificationLevel = 'success' | 'info' | 'warning' | 'error';
 
 export type CandidateNotificationMeta = Record<string, unknown> & {
   action_url?: string | null;
+  application_id?: number | string | null;
   company_name?: string | null;
   job_posting_id?: number | string | null;
   job_reference_id?: number | string | null;
   job_reference_type?: string | null;
   job_title?: string | null;
   lowongan_id?: number | string | null;
+  native_category?: string | null;
+  notification_id?: number | string | null;
   pipeline_id?: number | string | null;
+  recipient_id?: number | string | null;
+  recruitment_stage?: string | null;
+  stage_name?: string | null;
   status?: string | null;
 };
 
@@ -31,7 +37,7 @@ export type NotificationsPage = {
   total: number;
 };
 
-export type InterviewPushStatus =
+export type RecruitmentPushStatus =
   | 'unsupported'
   | 'checking'
   | 'permission-required'
@@ -40,6 +46,9 @@ export type InterviewPushStatus =
   | 'permission-error'
   | 'token-error'
   | 'server-error';
+
+/** @deprecated Use RecruitmentPushStatus. */
+export type InterviewPushStatus = RecruitmentPushStatus;
 
 export type NotificationsQuery = {
   page?: number;

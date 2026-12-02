@@ -8,6 +8,7 @@ import {completeGoogleLogin as completeGoogleSession, startGoogleLogin} from './
 import type {CandidateUser, LoginInput} from './auth.types';
 import {
   clearLocalPushToken,
+  offerRecruitmentPushPermission,
   registerPushNotifications,
   revokePushNotifications,
 } from '../notifications/push-notifications';
@@ -31,6 +32,7 @@ export function AuthProvider({children}: PropsWithChildren) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<CandidateUser | null>(null);
   const authenticatedUserId = user?.id;
+  const pushReady = user?.onboarding_finished === true;
 
   const clearSession = useCallback(() => {
     clearLocalPushToken();
@@ -65,22 +67,27 @@ export function AuthProvider({children}: PropsWithChildren) {
   }, [clearSession, refreshUser]);
 
   useEffect(() => {
-    if (status !== 'authenticated' || !authenticatedUserId) return undefined;
+    if (status !== 'authenticated' || !authenticatedUserId || !pushReady) return undefined;
 
     let disposed = false;
     let unsubscribe: () => void = () => undefined;
     void registerPushNotifications()
       .then(cleanup => {
         if (disposed) cleanup();
-        else unsubscribe = cleanup;
+        else {
+          unsubscribe = cleanup;
+          void offerRecruitmentPushPermission().catch(error => {
+            console.warn('[PushNotifications] Permission offer failed.', error);
+          });
+        }
       })
-      .catch(() => undefined);
+      .catch(error => console.warn('[PushNotifications] Initialization failed.', error));
 
     return () => {
       disposed = true;
       unsubscribe();
     };
-  }, [authenticatedUserId, status]);
+  }, [authenticatedUserId, pushReady, status]);
 
   const login = useCallback(async (input: LoginInput) => {
     setStatus('authenticating');
