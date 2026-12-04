@@ -67,6 +67,7 @@
     "build:pwa": "npm run build:web && node scripts/generate-service-worker.mjs && npm run check:pwa-size",
     "build:pwa:production": "node scripts/build-pwa-production.mjs",
     "check:pwa-size": "node scripts/check-pwa-size.mjs",
+    "generate:android-icons": "node scripts/generate-android-icons.mjs",
     "optimize:assets": "node scripts/optimize-assets.mjs",
     "doctor": "npx expo-doctor"
   },
