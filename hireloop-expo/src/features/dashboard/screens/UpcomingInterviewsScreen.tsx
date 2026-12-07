@@ -17,6 +17,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {toAppApiError} from '../../../core/api/api-error';
 import {ShimmerBlock, ShimmerGroup} from '../../../shared/components/shimmer';
+import {getResponsiveLayout} from '../../../shared/responsive/responsive-layout';
 import {dashboardApi} from '../api/dashboard.api';
 import {InterviewCalendarCard} from '../components/interview-calendar/InterviewCalendarCard';
 import {interviewsForDate} from '../components/interview-calendar/interview-calendar.utils';
@@ -126,8 +127,9 @@ function selectedDateSummary(value: string, count: number) {
 }
 
 export function UpcomingInterviewsScreen() {
-  const {width} = useWindowDimensions();
-  const compact = Math.min(width, 720) < 380;
+  const {fontScale, width} = useWindowDimensions();
+  const responsive = getResponsiveLayout(Math.min(width, 720), fontScale);
+  const compact = responsive.compact || responsive.largeText;
   const today = useMemo(() => new Date(), []);
   const query = useQuery({queryKey: dashboardKeys.home(), queryFn: dashboardApi.get});
   const interviews = useMemo(() => selectUpcomingInterviews(query.data?.interviews ?? []), [query.data?.interviews]);
@@ -192,7 +194,7 @@ export function UpcomingInterviewsScreen() {
       <View style={styles.page}>
         {query.isLoading ? (
           <FlatList
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, {paddingHorizontal: responsive.horizontalPadding}]}
             data={[]}
             ListHeaderComponent={<><PageHeader count={0} onBack={goBack} /><CalendarSkeleton /><InterviewSkeleton /></>}
             renderItem={null}
@@ -200,7 +202,7 @@ export function UpcomingInterviewsScreen() {
           />
         ) : query.isError && !query.data ? (
           <FlatList
-            contentContainerStyle={[styles.listContent, styles.emptyListContent]}
+            contentContainerStyle={[styles.listContent, styles.emptyListContent, {paddingHorizontal: responsive.horizontalPadding}]}
             data={[]}
             ListHeaderComponent={<PageHeader count={0} onBack={goBack} />}
             ListEmptyComponent={(
@@ -217,7 +219,7 @@ export function UpcomingInterviewsScreen() {
           />
         ) : (
           <FlatList
-            contentContainerStyle={[styles.listContent, !visibleInterviews.length && styles.emptyListContent]}
+            contentContainerStyle={[styles.listContent, !visibleInterviews.length && styles.emptyListContent, {paddingHorizontal: responsive.horizontalPadding}]}
             data={visibleInterviews}
             extraData={selectedDate}
             keyExtractor={item => String(item.id)}

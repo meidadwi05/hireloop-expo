@@ -50,8 +50,8 @@ export function CandidatePageHeader({
         <Ionicons name="chevron-back" color="#FFFFFF" size={22} />
       </Pressable>
       <View style={styles.copy}>
-        <Text numberOfLines={1} style={styles.title}>{title}</Text>
-        <Text numberOfLines={2} style={styles.subtitle}>{subtitle}</Text>
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.title}>{title}</Text>
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={styles.subtitle}>{subtitle}</Text>
       </View>
     </BrandedHeaderBackground>
   );

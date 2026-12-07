@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
 import React, {useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 import type {CandidateJobCard} from '../jobs.types';
 import {getJobCardApplyState} from '../job-card-apply';
@@ -24,7 +24,7 @@ function MetaItem({icon, label, size}: {icon: React.ComponentProps<typeof Ionico
   return (
     <View style={styles.metaItem}>
       <Ionicons name={icon} size={size} color={JOBS_COLORS.blue} />
-      <Text numberOfLines={1} style={styles.metaText}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.35} numberOfLines={2} style={styles.metaText}>{label}</Text>
     </View>
   );
 }
@@ -41,6 +41,8 @@ export function JobListingCard({
   onShare,
 }: JobListingCardProps) {
   const [shared, setShared] = useState(false);
+  const {fontScale, width} = useWindowDimensions();
+  const compact = width < 360 || fontScale >= 1.2;
   const visibleSkills = job.skills.slice(0, 4);
   const extraSkills = Math.max(0, job.skills.length - visibleSkills.length);
   const applyButton = getJobCardApplyState(applied, applyBlocked);
@@ -138,7 +140,7 @@ export function JobListingCard({
         </View>
       )}
 
-      <View style={styles.stats}>
+      <View style={[styles.stats, compact && styles.statsCompact]}>
         <View style={styles.applicants}>
           <Ionicons name="people-outline" size={iconLayout.cardStatIconSize} color="#52627A" />
           <View>
@@ -146,7 +148,7 @@ export function JobListingCard({
             <Text style={styles.statLabel}>Total Pelamar</Text>
           </View>
         </View>
-        <View style={styles.statDivider} />
+        <View style={[styles.statDivider, compact && styles.statDividerCompact]} />
         <View style={styles.deadline}>
           <Ionicons name="calendar-outline" size={iconLayout.cardStatIconSize} color="#52627A" />
           <Text numberOfLines={2} style={styles.deadlineText}>{job.closingLabel}</Text>
@@ -173,14 +175,14 @@ export function JobListingCard({
         {cardContent}
       </Pressable>
 
-      <View style={styles.buttons}>
+      <View style={[styles.buttons, compact && styles.buttonsCompact]}>
         <Pressable
           accessibilityLabel={applyButton.accessibilityLabel}
           accessibilityRole="button"
           accessibilityState={{disabled: applyUnavailable}}
           disabled={applyUnavailable}
           onPress={onApply}
-          style={({pressed}) => [styles.applyButton, pressed && styles.buttonPressed, !job.active && !applied && styles.disabled]}
+          style={({pressed}) => [styles.applyButton, compact && styles.buttonCompact, pressed && styles.buttonPressed, !job.active && !applied && styles.disabled]}
           testID="job-listing-apply-button"
         >
           <LinearGradient
@@ -192,17 +194,17 @@ export function JobListingCard({
           >
             <View style={styles.applyContent}>
               {applyButton.blocked && <Ionicons name="shield-checkmark-outline" size={16} color="white" />}
-              <Text style={styles.applyText}>{applyButton.label}</Text>
+              <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={styles.applyText}>{applyButton.label}</Text>
             </View>
           </LinearGradient>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           onPress={onOpen}
-          style={({pressed}) => [styles.detailButton, pressed && styles.buttonPressed]}
+          style={({pressed}) => [styles.detailButton, compact && styles.buttonCompact, pressed && styles.buttonPressed]}
           testID="job-listing-detail-button"
         >
-          <Text style={styles.detailText}>Lihat Detail</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.detailText}>Lihat Detail</Text>
           <Ionicons name="chevron-forward" size={iconLayout.cardChevronIconSize} color={JOBS_COLORS.blue} />
         </Pressable>
       </View>
@@ -241,10 +243,12 @@ const styles = StyleSheet.create({
   skillChip: {maxWidth: '65%', minHeight: 27, borderRadius: 14, backgroundColor: '#EDF4FF', paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center'},
   skillText: {fontFamily: JOBS_FONTS.medium, fontSize: 9.5, color: '#1763DC'},
   stats: {minHeight: 54, flexDirection: 'row', alignItems: 'center', marginTop: 16},
+  statsCompact: {alignItems: 'stretch', flexDirection: 'column', gap: 10},
   applicants: {minWidth: 104, flexDirection: 'row', alignItems: 'center', gap: 8},
   applicantValue: {fontFamily: JOBS_FONTS.semibold, fontSize: 12, color: JOBS_COLORS.ink},
   statLabel: {fontFamily: JOBS_FONTS.regular, fontSize: 8.5, color: JOBS_COLORS.muted, marginTop: 1},
   statDivider: {width: 1, height: 39, backgroundColor: JOBS_COLORS.border, marginHorizontal: 13},
+  statDividerCompact: {width: '100%', height: 1, marginHorizontal: 0},
   deadline: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7},
   deadlineText: {flex: 1, fontFamily: JOBS_FONTS.regular, fontSize: 10.5, lineHeight: 15, color: JOBS_COLORS.body},
   divider: {height: 1, backgroundColor: JOBS_COLORS.border, marginTop: 11},
@@ -252,11 +256,13 @@ const styles = StyleSheet.create({
   timestamp: {fontFamily: JOBS_FONTS.medium, fontSize: 9, color: JOBS_COLORS.green},
   timestampDot: {width: 4, height: 4, borderRadius: 2, backgroundColor: '#C5CCD8'},
   buttons: {flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 13},
+  buttonsCompact: {alignItems: 'stretch', flexDirection: 'column'},
   applyButton: {flex: 1.7, minHeight: 47, borderRadius: 10, overflow: 'hidden'},
   applyGradient: {flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9},
   applyContent: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6},
   applyText: {fontFamily: JOBS_FONTS.bold, fontSize: 12.5, color: 'white'},
   detailButton: {flex: 1, minHeight: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4},
+  buttonCompact: {flex: 0, width: '100%'},
   detailText: {fontFamily: JOBS_FONTS.bold, fontSize: 12.5, color: JOBS_COLORS.blue, textAlign: 'center'},
   buttonPressed: {opacity: 0.76},
   disabled: {opacity: 0.5},

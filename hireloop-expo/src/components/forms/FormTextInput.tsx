@@ -33,6 +33,7 @@ export const FormTextInput = React.forwardRef<TextInput, FormTextInputProps>(fun
   focusedContainerStyle,
   inputStyle,
   leftAccessory,
+  maxFontSizeMultiplier = 1.5,
   onBlur,
   onFocus,
   rightAccessory,
@@ -71,6 +72,7 @@ export const FormTextInput = React.forwardRef<TextInput, FormTextInputProps>(fun
               disabled,
             }}
             editable={!disabled}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
             onBlur={event => {
               setFocused(false);
               onBlur?.(event);

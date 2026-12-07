@@ -43,12 +43,12 @@ function DateBlock({compact, interview}: {compact: boolean; interview: Dashboard
     <View style={[styles.dateBlock, compact && styles.dateBlockCompact]}>
       <View style={styles.dateMain}>
         <InterviewDateDot />
-        <Text style={[styles.dateDay, compact && styles.dateDayCompact]}>{value.day}</Text>
-        <Text style={styles.dateMonth}>{value.month}</Text>
-        <Text numberOfLines={1} style={styles.dateRelative}>{relativeDay(interview.date)}</Text>
+        <Text maxFontSizeMultiplier={1.25} style={[styles.dateDay, compact && styles.dateDayCompact]}>{value.day}</Text>
+        <Text maxFontSizeMultiplier={1.25} style={styles.dateMonth}>{value.month}</Text>
+        <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={styles.dateRelative}>{relativeDay(interview.date)}</Text>
       </View>
       <View style={styles.dateTimeFooter}>
-        <Text numberOfLines={2} style={styles.dateTime}>{interviewClock(interview)}</Text>
+        <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={styles.dateTime}>{interviewClock(interview)}</Text>
       </View>
     </View>
   );
@@ -77,7 +77,7 @@ export function InterviewScheduleCard({
         <View style={styles.infoRow}>
           <View style={styles.copy}>
             <View style={styles.titleRow}>
-              <Text numberOfLines={2} style={[styles.position, compact && styles.positionCompact]}>{interviewPosition(interview)}</Text>
+              <Text maxFontSizeMultiplier={1.35} numberOfLines={3} style={[styles.position, compact && styles.positionCompact]}>{interviewPosition(interview)}</Text>
               <Pressable
                 accessibilityLabel={`Lihat detail ${interviewPosition(interview)}`}
                 accessibilityRole="button"
@@ -89,9 +89,9 @@ export function InterviewScheduleCard({
                 <Ionicons name="chevron-forward" size={18} color="#0876E8" />
               </Pressable>
             </View>
-            <Text numberOfLines={1} style={styles.company}>{interviewCompany(interview)}</Text>
+            <Text maxFontSizeMultiplier={1.35} numberOfLines={2} style={styles.company}>{interviewCompany(interview)}</Text>
             <InterviewCardMode interview={interview} variant="schedule" />
-            {stage ? <View style={styles.stageBadge}><Text numberOfLines={1} style={styles.stageText}>{stage}</Text></View> : null}
+            {stage ? <View style={styles.stageBadge}><Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={styles.stageText}>{stage}</Text></View> : null}
           </View>
         </View>
         <View style={styles.actions} testID="interview-card-actions">
@@ -103,7 +103,7 @@ export function InterviewScheduleCard({
             style={({pressed}) => [styles.detailButton, compact && styles.detailButtonCompact, pressed && styles.pressed]}
             testID="interview-detail-button"
           >
-            <Text style={styles.detailText}>{online ? 'Detail' : 'Detail Lokasi'}</Text>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={styles.detailText}>{online ? 'Detail' : 'Detail Lokasi'}</Text>
           </Pressable>
         </View>
       </View>
@@ -120,15 +120,15 @@ const shadow = {
 };
 
 const styles = StyleSheet.create({
-  card: {...shadow, minHeight: 150, flexDirection: 'row', gap: 9, overflow: 'hidden', borderWidth: 1, borderColor: '#E2E7EF', borderRadius: 17, backgroundColor: '#FFFFFF', padding: 9},
+  card: {...shadow, minHeight: 150, flexDirection: 'row', alignItems: 'stretch', gap: 9, overflow: 'hidden', borderWidth: 1, borderColor: '#E2E7EF', borderRadius: 17, backgroundColor: '#FFFFFF', padding: 9},
   cardCompact: {minHeight: 144, gap: 7, padding: 8},
-  dateBlock: {width: 68, minHeight: 130, overflow: 'hidden', borderRadius: 11, flexShrink: 0},
+  dateBlock: {width: 68, minHeight: 130, alignSelf: 'stretch', overflow: 'hidden', borderRadius: 11, flexShrink: 0},
   dateBlockCompact: {width: 62, minHeight: 126},
   dateMain: {flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0643AA', paddingHorizontal: 3, paddingVertical: 5},
   dateDay: {fontFamily: F.bold, fontSize: 25, lineHeight: 28, color: '#FFFFFF'},
   dateDayCompact: {fontSize: 22, lineHeight: 25},
   dateMonth: {fontFamily: F.medium, fontSize: 12, color: '#FFFFFF'},
-  dateRelative: {fontFamily: F.medium, fontSize: 7.5, color: 'rgba(255,255,255,0.92)', marginTop: 4},
+  dateRelative: {fontFamily: F.medium, fontSize: 7.5, lineHeight: 10, color: 'rgba(255,255,255,0.92)', marginTop: 4, textAlign: 'center'},
   dateTimeFooter: {minHeight: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D9E8FF', paddingHorizontal: 3, paddingVertical: 3},
   dateTime: {fontFamily: F.semibold, fontSize: 7.5, lineHeight: 10, color: '#071C4D', textAlign: 'center'},
   content: {flex: 1, minWidth: 0},
@@ -142,8 +142,8 @@ const styles = StyleSheet.create({
   stageBadge: {maxWidth: '100%', alignSelf: 'flex-start', borderRadius: 9, backgroundColor: '#EAF2FF', paddingHorizontal: 7, paddingVertical: 3, marginTop: 5},
   stageText: {fontFamily: F.semibold, fontSize: 7.5, color: '#1F63D8'},
   actions: {minHeight: 38, flexDirection: 'row', justifyContent: 'flex-end', marginTop: 6},
-  detailButton: {width: 112, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#F1ECFF', paddingHorizontal: 12},
-  detailButtonCompact: {width: 98, minHeight: 34},
-  detailText: {fontFamily: F.semibold, fontSize: 9, color: '#0B56B4'},
+  detailButton: {minWidth: 98, maxWidth: '100%', minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#F1ECFF', paddingHorizontal: 12, paddingVertical: 7},
+  detailButtonCompact: {minWidth: 88, minHeight: 34},
+  detailText: {fontFamily: F.semibold, fontSize: 9, lineHeight: 13, color: '#0B56B4', textAlign: 'center'},
   pressed: {opacity: 0.82},
 });

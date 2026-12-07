@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 import type {ApplicationCardModel} from '../applications.types';
 import {ApplicationHorizontalTimeline} from './ApplicationTimeline';
@@ -26,12 +26,19 @@ export function ApplicationCard({model, onOpen, onCompleteRequirements}: {
   onOpen: () => void;
   onCompleteRequirements?: () => void;
 }) {
+  const {fontScale, width} = useWindowDimensions();
+  const compact = width < 360 || fontScale >= 1.2;
   const {application, job, savedOnly} = model;
   const presentation = application
     ? applicationStatePresentation(application.state, application.currentStageLabel)
     : {label: 'Disimpan', color: APPLICATION_COLORS.blue, background: '#EAF2FF'};
   const eventDate = application?.state === 'canceled' ? application.canceledAt : application?.submittedAt ?? null;
   const eventLabel = application?.state === 'canceled' ? 'Dibatalkan' : 'Dilamar';
+  const statusBadge = (
+    <View style={[styles.badge, compact && styles.badgeCompact, {backgroundColor: presentation.background, borderColor: presentation.color}]}>
+      <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={[styles.badgeText, {color: presentation.color}]}>{presentation.label}</Text>
+    </View>
+  );
 
   return (
     <View style={styles.card}>
@@ -50,10 +57,9 @@ export function ApplicationCard({model, onOpen, onCompleteRequirements}: {
           <Text numberOfLines={2} style={styles.title}>{job.title || application?.title}</Text>
           <Text numberOfLines={2} style={styles.company}>{job.company || application?.company}</Text>
         </View>
-        <View style={[styles.badge, {backgroundColor: presentation.background, borderColor: presentation.color}]}>
-          <Text numberOfLines={2} style={[styles.badgeText, {color: presentation.color}]}>{presentation.label}</Text>
-        </View>
+        {!compact ? statusBadge : null}
       </View>
+      {compact ? <View style={styles.compactStatusRow}>{statusBadge}</View> : null}
 
       <View style={styles.metadataGrid}>
         <MetadataRow icon="location-outline">{job.location || application?.location || 'Lokasi tidak tersedia'}</MetadataRow>
@@ -93,7 +99,7 @@ export function ApplicationCard({model, onOpen, onCompleteRequirements}: {
           onPress={onCompleteRequirements}
           style={({pressed}) => [styles.detailButton, styles.completeButton, pressed && styles.pressed]}
         >
-          <Text style={styles.completeText}>Lengkapi Persyaratan</Text>
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={styles.completeText}>Lengkapi Persyaratan</Text>
           <Ionicons name="chevron-forward" size={19} color="white" />
         </Pressable>
       )}
@@ -103,7 +109,7 @@ export function ApplicationCard({model, onOpen, onCompleteRequirements}: {
         onPress={onOpen}
         style={({pressed}) => [styles.detailButton, pressed && styles.pressed]}
       >
-        <Text style={styles.detailText}>{savedOnly ? 'Lihat Lowongan' : 'Lihat Detail'}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={styles.detailText}>{savedOnly ? 'Lihat Lowongan' : 'Lihat Detail'}</Text>
         <Ionicons name="chevron-forward" size={19} color={APPLICATION_COLORS.blue} />
       </Pressable>
     </View>
@@ -120,6 +126,8 @@ const styles = StyleSheet.create({
   title: {fontFamily: APPLICATION_FONTS.bold, fontSize: 15, lineHeight: 20, color: APPLICATION_COLORS.navy},
   company: {fontFamily: APPLICATION_FONTS.medium, fontSize: 11, lineHeight: 17, color: APPLICATION_COLORS.body, marginTop: 3},
   badge: {maxWidth: 108, minHeight: 30, borderRadius: 16, borderWidth: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 5, flexShrink: 0},
+  badgeCompact: {maxWidth: '100%'},
+  compactStatusRow: {alignItems: 'flex-start', paddingLeft: 61, marginTop: 8},
   badgeText: {fontFamily: APPLICATION_FONTS.bold, fontSize: 9.5, lineHeight: 13, textAlign: 'center'},
   metadataGrid: {marginTop: 15, gap: 8},
   metadataRow: {minHeight: 19, flexDirection: 'row', alignItems: 'flex-start', gap: 8},
@@ -133,7 +141,7 @@ const styles = StyleSheet.create({
   temporaryMessage: {minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, backgroundColor: '#FFF7DF', paddingHorizontal: 11, marginTop: 14},
   temporaryText: {flex: 1, fontFamily: APPLICATION_FONTS.semibold, fontSize: 10.5, lineHeight: 16, color: '#A96C00'},
   timelineWrap: {marginTop: 17, overflow: 'hidden'},
-  detailButton: {height: 46, borderRadius: 10, borderWidth: 1.5, borderColor: APPLICATION_COLORS.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 16},
+  detailButton: {minHeight: 46, borderRadius: 10, borderWidth: 1.5, borderColor: APPLICATION_COLORS.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, marginTop: 16, paddingHorizontal: 10, paddingVertical: 8},
   detailText: {fontFamily: APPLICATION_FONTS.bold, fontSize: 11.5, color: APPLICATION_COLORS.blue},
   completeButton: {backgroundColor: APPLICATION_COLORS.blue},
   completeText: {fontFamily: APPLICATION_FONTS.bold, fontSize: 11.5, color: 'white'},

@@ -7,6 +7,7 @@ import {
   Text,
   View,
   type ScrollViewProps,
+  useWindowDimensions,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -124,11 +125,14 @@ export function DataRow({label, value, icon, last = false, right}: {
   last?: boolean;
   right?: React.ReactNode;
 }) {
+  const {fontScale, width} = useWindowDimensions();
+  const stacked = width < 360 || fontScale >= 1.2;
+
   return (
-    <View style={[styles.dataRow, last && styles.dataRowLast]}>
-      <Text style={styles.dataLabel}>{label}</Text>
-      <View style={styles.dataValueWrap}>
-        <Text selectable numberOfLines={3} style={styles.dataValue}>{value || 'Belum dilengkapi'}</Text>
+    <View style={[styles.dataRow, stacked && styles.dataRowStacked, last && styles.dataRowLast]}>
+      <Text maxFontSizeMultiplier={1.4} style={[styles.dataLabel, stacked && styles.dataLabelStacked]}>{label}</Text>
+      <View style={[styles.dataValueWrap, stacked && styles.dataValueWrapStacked]}>
+        <Text maxFontSizeMultiplier={1.4} selectable numberOfLines={stacked ? 5 : 3} style={styles.dataValue}>{value || 'Belum dilengkapi'}</Text>
         {icon ? <Ionicons name={icon} size={19} color={profileColors.blue} /> : null}
         {right}
       </View>
@@ -182,7 +186,7 @@ export function PrimaryButton({label, icon, onPress, disabled = false}: {
       style={({pressed}) => [styles.primaryButton, disabled && styles.buttonDisabled, pressed && !disabled && styles.buttonPressed]}
     >
       {icon ? <Ionicons name={icon} size={20} color="white" /> : null}
-      <Text style={styles.primaryButtonText}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.35} style={styles.primaryButtonText}>{label}</Text>
     </Pressable>
   );
 }
@@ -212,9 +216,12 @@ const styles = StyleSheet.create({
   cardTitle: {flex: 1, fontFamily: profileFonts.bold, fontSize: 15, color: profileColors.ink},
   cardAction: {fontFamily: profileFonts.semibold, fontSize: 12, color: profileColors.blue},
   dataRow: {minHeight: 49, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderBottomColor: profileColors.border, paddingVertical: 9},
+  dataRowStacked: {alignItems: 'stretch', gap: 4, flexDirection: 'column'},
   dataRowLast: {borderBottomWidth: 0, paddingBottom: 0},
   dataLabel: {width: '36%', fontFamily: profileFonts.regular, fontSize: 12, lineHeight: 17, color: profileColors.muted},
+  dataLabelStacked: {width: '100%'},
   dataValueWrap: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8},
+  dataValueWrapStacked: {width: '100%', justifyContent: 'flex-start'},
   dataValue: {flex: 1, fontFamily: profileFonts.medium, fontSize: 12, lineHeight: 18, color: profileColors.ink, textAlign: 'left'},
   state: {minHeight: 260, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30, gap: 9},
   stateTitle: {fontFamily: profileFonts.bold, fontSize: 16, color: profileColors.ink, textAlign: 'center'},

@@ -34,7 +34,7 @@ function CalendarSelect({
 }: {
   label: string;
   open: boolean;
-  options: Array<{label: string; value: number}>;
+  options: {label: string; value: number}[];
   onOpen: () => void;
   onSelect: (value: number) => void;
   disabled?: boolean;
@@ -54,7 +54,7 @@ function CalendarSelect({
         testID={testID}
       >
         {icon ? <Ionicons name="calendar-outline" size={16} color="#071C4D" /> : null}
-        <Text numberOfLines={1} style={styles.selectLabel}>{label}</Text>
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.selectLabel}>{label}</Text>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color="#071C4D" />
       </Pressable>
       {open ? (
@@ -67,7 +67,7 @@ function CalendarSelect({
                 onPress={() => onSelect(option.value)}
                 style={({pressed}) => [styles.dropdownOption, pressed && styles.dropdownOptionPressed]}
               >
-                <Text style={[styles.dropdownOptionText, option.label === label && styles.dropdownOptionTextActive]}>{option.label}</Text>
+                <Text maxFontSizeMultiplier={1.3} style={[styles.dropdownOptionText, option.label === label && styles.dropdownOptionTextActive]}>{option.label}</Text>
                 {option.label === label ? <Ionicons name="checkmark" size={16} color="#0051FD" /> : null}
               </Pressable>
             ))}
@@ -185,7 +185,7 @@ export function InterviewCalendarCard({
       <View style={styles.calendarBody}>
         <View pointerEvents={transitioning ? 'none' : 'auto'} style={[styles.calendarDates, transitioning && styles.calendarDatesLoading]} testID="calendar-date-grid">
           <View style={styles.weekdays}>
-            {CALENDAR_WEEKDAYS.map(day => <Text key={day} style={styles.weekday}>{day}</Text>)}
+            {CALENDAR_WEEKDAYS.map(day => <Text key={day} maxFontSizeMultiplier={1.2} style={styles.weekday}>{day}</Text>)}
           </View>
           <View style={styles.grid}>
             {cells.map(cell => {
@@ -203,7 +203,7 @@ export function InterviewCalendarCard({
                     style={[styles.dayButton, selected && styles.dayButtonSelected, isToday && !selected && styles.dayButtonToday]}
                     testID={`calendar-day-${cell.key}`}
                   >
-                    <Text style={[styles.dayText, !cell.inCurrentMonth && styles.dayTextMuted, selected && styles.dayTextSelected]}>{cell.day}</Text>
+                    <Text maxFontSizeMultiplier={1.2} style={[styles.dayText, !cell.inCurrentMonth && styles.dayTextMuted, selected && styles.dayTextSelected]}>{cell.day}</Text>
                     <View style={[styles.dotSlot, eventDates.has(cell.key) && styles.eventDot, selected && eventDates.has(cell.key) && styles.eventDotSelected]} />
                   </Pressable>
                 </View>
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   weekday: {width: '14.2857%', fontFamily: F.medium, fontSize: 10, color: '#7B8494', textAlign: 'center'},
   grid: {flexDirection: 'row', flexWrap: 'wrap', marginTop: 7},
   cellSlot: {width: '14.2857%', alignItems: 'center', justifyContent: 'center'},
-  dayButton: {width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', borderRadius: 9},
+  dayButton: {width: '88%', maxWidth: 40, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'transparent', borderRadius: 9},
   dayButtonSelected: {borderColor: '#0876E8', backgroundColor: '#EAF4FF'},
   dayButtonToday: {backgroundColor: '#F2F7FF'},
   dayText: {fontFamily: F.medium, fontSize: 11.5, lineHeight: 16, color: '#111827'},

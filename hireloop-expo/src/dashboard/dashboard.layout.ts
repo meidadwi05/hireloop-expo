@@ -1,3 +1,5 @@
+import {getTwoColumnItemWidth} from '../shared/responsive/responsive-layout';
+
 const DASHBOARD_IMAGE_WIDTH = 1200;
 const DASHBOARD_IMAGE_HEIGHT = 835;
 
@@ -90,6 +92,8 @@ export function getDashboardResponsiveLayout(viewportWidth: number) {
   const contentPadding = compact ? 14 : wide ? 24 : 20;
   const contentWidth = pageWidth - (contentPadding * 2);
   const jobWidthRatio = wide ? 0.62 : 0.92;
+  const summaryGap = compact ? 8 : 10;
+  const summaryStacked = pageWidth < 320;
 
   return {
     compact,
@@ -101,8 +105,10 @@ export function getDashboardResponsiveLayout(viewportWidth: number) {
     phone,
     sectionGap: compact ? 22 : 28,
     shortcutColumns: compact ? 2 : 4,
-    summaryGap: compact ? 8 : 10,
-    summaryItemMinHeight: compact ? 86 : 94,
+    summaryGap,
+    summaryItemMinHeight: summaryStacked ? 104 : compact ? 90 : 94,
+    summaryItemWidth: getTwoColumnItemWidth(contentWidth, summaryGap),
+    summaryStacked,
     wide,
   } as const;
 }

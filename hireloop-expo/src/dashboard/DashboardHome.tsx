@@ -207,8 +207,9 @@ function DashboardHero({user, unread, onNavigate}: {user: CandidateUser; unread:
   );
 }
 
-export function SummaryCard({applications, interviewsCount, savedCount, viewportWidth}: {
+export function SummaryCard({applications, fontScale = 1, interviewsCount, savedCount, viewportWidth}: {
   applications: CandidateApplication[];
+  fontScale?: number;
   interviewsCount: number;
   savedCount: number;
   viewportWidth: number;
@@ -218,6 +219,8 @@ export function SummaryCard({applications, interviewsCount, savedCount, viewport
   const iconGlyphSize = getDashboardSummaryGlyphSize(viewportWidth);
   const overlap = getDashboardSummaryOverlap(viewportWidth);
   const responsive = getDashboardResponsiveLayout(viewportWidth);
+  const summaryMinHeight = responsive.summaryItemMinHeight
+    + Math.round(Math.max(0, Math.min(fontScale, 1.5) - 1) * 36);
   const summaryItems = [
     {label: 'Total Lamaran', value: applications.length, color: C.navy, icon: 'document-text' as const},
     {label: 'Dalam Seleksi', value: applications.filter(item => ['in-progress', 'transferred'].includes(item.state)).length, color: C.green, icon: 'people' as const},
@@ -233,16 +236,25 @@ export function SummaryCard({applications, interviewsCount, savedCount, viewport
           testID={`dashboard-summary-item-${index}`}
           accessible
           accessibilityLabel={`${item.value} ${item.label}`}
-          style={[styles.summaryItem, {gap: responsive.compact ? 8 : 10, minHeight: responsive.summaryItemMinHeight, paddingHorizontal: responsive.compact ? 10 : 12}]}
+          style={[
+            styles.summaryItem,
+            responsive.summaryStacked && styles.summaryItemStacked,
+            {
+              gap: responsive.summaryStacked ? 5 : responsive.compact ? 8 : 10,
+              minHeight: summaryMinHeight,
+              paddingHorizontal: responsive.summaryStacked ? 6 : responsive.compact ? 9 : 12,
+              width: responsive.summaryItemWidth,
+            },
+          ]}
         >
           <View testID={`dashboard-summary-icon-shadow-${index}`} style={[styles.summaryIconShadow, {borderRadius: iconRadius, height: iconSize, shadowColor: item.color, width: iconSize}]}>
             <View testID={`dashboard-summary-icon-${index}`} style={[styles.summaryIcon, {backgroundColor: item.color, borderRadius: iconRadius}]}>
               <Ionicons name={item.icon} size={iconGlyphSize} color="white" />
             </View>
           </View>
-          <View style={styles.summaryCopy}>
-            <Text testID={`dashboard-summary-value-${index}`} style={[styles.summaryValue, responsive.compact && styles.summaryValueCompact]}>{item.value}</Text>
-            <Text testID={`dashboard-summary-label-${index}`} numberOfLines={2} style={[styles.summaryLabel, responsive.compact && styles.summaryLabelCompact]}>{item.label}</Text>
+          <View style={[styles.summaryCopy, responsive.summaryStacked && styles.summaryCopyStacked]}>
+            <Text maxFontSizeMultiplier={1.35} numberOfLines={1} testID={`dashboard-summary-value-${index}`} style={[styles.summaryValue, responsive.compact && styles.summaryValueCompact]}>{item.value}</Text>
+            <Text maxFontSizeMultiplier={1.35} testID={`dashboard-summary-label-${index}`} style={[styles.summaryLabel, responsive.compact && styles.summaryLabelCompact, responsive.summaryStacked && styles.summaryLabelStacked]}>{item.label}</Text>
           </View>
         </View>
       ))}
@@ -349,17 +361,17 @@ function InterviewContent({compact, dateWidth, interview, onDetail, onJoin}: {
       <View testID="interview-date-block" style={[styles.dateBlock, {width: dateWidth}]}>
         <View testID="interview-date-primary" style={styles.datePrimary}>
           <InterviewDateDot />
-          <Text style={styles.dateDay}>{day}</Text>
-          <Text style={styles.dateMonth}>{month}</Text>
-          <Text style={styles.dateRelative}>{getRelativeDayLabel(interview.date)}</Text>
+          <Text maxFontSizeMultiplier={1.25} style={styles.dateDay}>{day}</Text>
+          <Text maxFontSizeMultiplier={1.25} style={styles.dateMonth}>{month}</Text>
+          <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={styles.dateRelative}>{getRelativeDayLabel(interview.date)}</Text>
         </View>
         <View testID="interview-date-footer" style={styles.dateFooter}>
-          <Text style={styles.dateTime}>{interview.time ? `${interview.time} WIB` : 'Waktu menyusul'}</Text>
+          <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={styles.dateTime}>{interview.time ? `${interview.time} WIB` : 'Waktu menyusul'}</Text>
         </View>
       </View>
       <View style={[styles.interviewDetail, compact && styles.interviewDetailCompact]}>
         <View style={styles.activityTopline}>
-          <Text numberOfLines={1} style={[styles.activityRole, compact && styles.activityRoleCompact]}>{interview.role_taxonomy_name}</Text>
+          <Text maxFontSizeMultiplier={1.35} numberOfLines={2} style={[styles.activityRole, compact && styles.activityRoleCompact]}>{interview.role_taxonomy_name}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Lihat detail interview ${interview.role_taxonomy_name}`}
@@ -371,7 +383,7 @@ function InterviewContent({compact, dateWidth, interview, onDetail, onJoin}: {
             <Ionicons name="chevron-forward" size={18} color="#0876E8" />
           </Pressable>
         </View>
-        <Text numberOfLines={1} style={styles.activityCompany}>{interview.company_name ?? 'HireLoop Recruitment'}</Text>
+        <Text maxFontSizeMultiplier={1.35} numberOfLines={2} style={styles.activityCompany}>{interview.company_name ?? 'HireLoop Recruitment'}</Text>
         <InterviewCardMode interview={interview} variant="dashboard" />
         <View style={[styles.interviewButtons, compact && styles.interviewButtonsCompact]}>
           {interview.mode === 'online' ? (
@@ -390,7 +402,7 @@ function InterviewContent({compact, dateWidth, interview, onDetail, onJoin}: {
                 style={styles.joinButtonGradient}
                 testID="dashboard-interview-join-gradient"
               >
-                <Text style={styles.joinButtonText}>Gabung Interview</Text>
+                <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={styles.joinButtonText}>Gabung Interview</Text>
               </LinearGradient>
             </Pressable>
           ) : null}
@@ -405,7 +417,7 @@ function InterviewContent({compact, dateWidth, interview, onDetail, onJoin}: {
               interview.mode === 'offline' && styles.detailLocationButton,
             ]}
           >
-            <Text style={styles.detailInterviewText}>{interview.mode === 'online' ? 'Detail' : 'Detail Lokasi'}</Text>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={styles.detailInterviewText}>{interview.mode === 'online' ? 'Detail' : 'Detail Lokasi'}</Text>
           </Pressable>
         </View>
       </View>
@@ -698,7 +710,7 @@ export function JobCard({compact = false, job, width, saved, applied = false, ap
 }
 
 export default function DashboardHome({initialUser, onEvaluationClose, onNavigate, openEvaluation = false}: DashboardHomeProps) {
-  const {width: viewportWidth} = useWindowDimensions();
+  const {fontScale, width: viewportWidth} = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   const width = measuredWidth ?? Math.min(viewportWidth, 720);
   const responsive = getDashboardResponsiveLayout(width);
@@ -787,6 +799,7 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
           ) : (
             <SummaryCard
               applications={applications}
+              fontScale={fontScale}
               interviewsCount={interviews.length}
               savedCount={savedCount}
               viewportWidth={width}
@@ -881,14 +894,17 @@ const styles = StyleSheet.create({
   greetingSubtitleWide: {fontSize: 16, lineHeight: 26},
   content: {paddingHorizontal: 20, gap: 28},
   summaryGrid: {zIndex: 3, elevation: 6, flexDirection: 'row', flexWrap: 'wrap'},
-  summaryItem: {...cardShadow, flexBasis: '47%', flexGrow: 1, minWidth: 0, minHeight: 94, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'white', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 14},
+  summaryItem: {...cardShadow, minWidth: 0, minHeight: 94, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'white', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 14},
+  summaryItemStacked: {flexDirection: 'column', justifyContent: 'center', paddingVertical: 10},
   summaryIconShadow: {flexShrink: 0, shadowOffset: {width: 0, height: 3}, shadowOpacity: 0.22, shadowRadius: 5, elevation: 3},
   summaryIcon: {width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden'},
   summaryCopy: {flex: 1, minWidth: 0},
+  summaryCopyStacked: {flex: 0, width: '100%', alignItems: 'center'},
   summaryValue: {fontFamily: F.bold, fontSize: 24, lineHeight: 29, color: C.ink},
   summaryValueCompact: {fontSize: 21, lineHeight: 25},
   summaryLabel: {fontFamily: F.medium, fontSize: 10.5, lineHeight: 14, color: '#252A35'},
   summaryLabelCompact: {fontSize: 9, lineHeight: 12},
+  summaryLabelStacked: {textAlign: 'center'},
   errorBanner: {flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#FFF5E7', borderRadius: 13, padding: 13, marginTop: -8},
   errorBannerCompact: {alignItems: 'flex-start', flexWrap: 'wrap'},
   errorText: {fontFamily: F.regular, fontSize: 11, lineHeight: 16, color: '#805219', flex: 1},
@@ -912,30 +928,30 @@ const styles = StyleSheet.create({
   profileIllustrationCompact: {width: 82, height: 104},
   interviewCard: {...cardShadow, backgroundColor: 'white', borderRadius: 18, padding: 10, marginTop: 13, overflow: 'hidden'},
   interviewCardCompact: {padding: 8},
-  interviewContent: {flexDirection: 'row', minHeight: 112},
-  dateBlock: {width: 72, minHeight: 112, borderRadius: 11, backgroundColor: '#0643AA', overflow: 'hidden'},
+  interviewContent: {flexDirection: 'row', alignItems: 'stretch', minHeight: 112},
+  dateBlock: {width: 72, minHeight: 112, alignSelf: 'stretch', borderRadius: 11, backgroundColor: '#0643AA', overflow: 'hidden'},
   datePrimary: {flex: 1, width: '100%', backgroundColor: '#0643AA', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingTop: 6, paddingBottom: 5},
   dateFooter: {width: '100%', minHeight: 27, backgroundColor: '#D9E8FF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 4},
   dateDay: {fontFamily: F.bold, fontSize: 24, lineHeight: 27, color: 'white'},
   dateMonth: {fontFamily: F.regular, fontSize: 12.5, color: 'white'},
-  dateRelative: {fontFamily: F.medium, fontSize: 8, color: 'rgba(255,255,255,0.9)', marginTop: 3},
+  dateRelative: {fontFamily: F.medium, fontSize: 8, lineHeight: 11, color: 'rgba(255,255,255,0.9)', marginTop: 3, textAlign: 'center'},
   dateTime: {fontFamily: F.medium, fontSize: 8, lineHeight: 11, color: '#061A4D', textAlign: 'center'},
   interviewDetail: {position: 'relative', flex: 1, minWidth: 0, paddingLeft: 10},
   interviewDetailCompact: {paddingLeft: 7},
-  activityTopline: {flexDirection: 'row', alignItems: 'center'},
-  activityRole: {fontFamily: F.bold, fontSize: 14, lineHeight: 18, color: C.ink, flex: 1},
+  activityTopline: {minWidth: 0, flexDirection: 'row', alignItems: 'flex-start'},
+  activityRole: {minWidth: 0, fontFamily: F.bold, fontSize: 14, lineHeight: 18, color: C.ink, flex: 1},
   activityRoleCompact: {fontSize: 12.5, lineHeight: 16},
   activityChevron: {width: 24, height: 24, marginLeft: 2, alignItems: 'center', justifyContent: 'center'},
-  activityCompany: {fontFamily: F.regular, fontSize: 9, color: C.muted, marginTop: 1},
+  activityCompany: {fontFamily: F.regular, fontSize: 9, lineHeight: 13, color: C.muted, marginTop: 1},
   interviewButtons: {flexDirection: 'row', gap: 6, marginTop: 'auto', paddingTop: 6},
   interviewButtonsCompact: {flexDirection: 'row', gap: 6},
   interviewButtonCompact: {minHeight: 38},
   joinButton: {flex: 1.5, minHeight: 38, borderRadius: 8, overflow: 'hidden'},
   joinButtonGradient: {flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6},
-  joinButtonText: {fontFamily: F.semibold, fontSize: 9, color: 'white'},
+  joinButtonText: {fontFamily: F.semibold, fontSize: 9, lineHeight: 13, color: 'white', textAlign: 'center'},
   detailInterviewButton: {flex: 1, minHeight: 38, borderRadius: 8, backgroundColor: '#EEF3FC', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6},
   detailLocationButton: {flex: 1, backgroundColor: '#F1ECFF'},
-  detailInterviewText: {fontFamily: F.semibold, fontSize: 9, color: C.blue},
+  detailInterviewText: {fontFamily: F.semibold, fontSize: 9, lineHeight: 13, color: C.blue, textAlign: 'center'},
   emptyActivity: {minHeight: 130, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 25},
   emptyTitle: {fontFamily: F.semibold, fontSize: 13, color: C.ink, marginTop: 9, textAlign: 'center'},
   emptyText: {fontFamily: F.regular, fontSize: 10.5, lineHeight: 16, color: C.muted, marginTop: 4, textAlign: 'center'},
@@ -943,7 +959,7 @@ const styles = StyleSheet.create({
   sectionHeaderCompact: {alignItems: 'flex-start'},
   sectionTitle: {flex: 1, minWidth: 0, fontFamily: F.bold, fontSize: 19, color: C.ink},
   sectionTitleCompact: {fontSize: 16, lineHeight: 21},
-  seeAllButton: {flexDirection: 'row', alignItems: 'center', gap: 2},
+  seeAllButton: {minHeight: 36, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6},
   seeAll: {fontFamily: F.semibold, fontSize: 10, color: C.blue},
   shortcuts: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 15, gap: 9},
   shortcutsCompact: {flexWrap: 'wrap', justifyContent: 'flex-start', gap: 8},

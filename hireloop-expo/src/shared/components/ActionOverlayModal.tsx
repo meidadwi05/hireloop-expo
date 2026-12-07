@@ -1,7 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
-import React from 'react';
-import {ActivityIndicator, Modal, Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {createContext, useContext} from 'react';
+import {ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {SafeAreaInsetsContext} from 'react-native-safe-area-context';
+
+const EMPTY_SAFE_AREA_INSETS = {bottom: 0, left: 0, right: 0, top: 0};
+const FallbackSafeAreaInsetsContext = createContext(EMPTY_SAFE_AREA_INSETS);
 
 export type ActionOverlay =
   | {kind: 'loading'; message: string}
@@ -12,6 +16,8 @@ export function ActionOverlayModal({overlay, onClose}: {
   overlay: ActionOverlay;
   onClose: () => void;
 }) {
+  const {height, width} = useWindowDimensions();
+  const insets = useContext(SafeAreaInsetsContext ?? FallbackSafeAreaInsetsContext) ?? EMPTY_SAFE_AREA_INSETS;
   const loading = overlay.kind === 'loading';
   const success = overlay.kind === 'success';
   const color = success ? '#087BFF' : '#D91E2B';
@@ -24,12 +30,24 @@ export function ActionOverlayModal({overlay, onClose}: {
       onRequestClose={loading ? undefined : onClose}
       statusBarTranslucent
     >
-      <View style={styles.overlay}>
+      <ScrollView
+        bounces={false}
+        contentContainerStyle={[
+          styles.overlay,
+          {
+            minHeight: height,
+            paddingBottom: Math.max(20, insets.bottom + 16),
+            paddingHorizontal: width < 360 ? 16 : 28,
+            paddingTop: Math.max(20, insets.top + 16),
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         <View
           accessibilityRole="alert"
           accessibilityLiveRegion="assertive"
           accessibilityState={{busy: loading}}
-          style={styles.card}
+          style={[styles.card, {maxWidth: Math.min(320, Math.max(248, width - 32))}]}
         >
           {loading ? (
             <>
@@ -54,13 +72,13 @@ export function ActionOverlayModal({overlay, onClose}: {
             </>
           )}
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {flex: 1, backgroundColor: 'rgba(1,5,20,0.78)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28},
+  overlay: {flexGrow: 1, backgroundColor: 'rgba(1,5,20,0.78)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28},
   card: {width: '100%', maxWidth: 320, backgroundColor: 'white', borderRadius: 18, paddingHorizontal: 20, paddingVertical: 22, alignItems: 'center'},
   icon: {width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center'},
   loadingIcon: {backgroundColor: '#EEF5FF'},

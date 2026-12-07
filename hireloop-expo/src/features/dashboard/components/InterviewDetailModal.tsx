@@ -9,7 +9,9 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {
   interviewClock,
@@ -47,7 +49,12 @@ export function InterviewDetailModal({
   onClose: () => void;
 }) {
   const [opening, setOpening] = useState(false);
+  const {height, width} = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   if (!interview) return null;
+
+  const compact = width < 360;
+  const availableHeight = Math.max(240, height - insets.top - insets.bottom - 24);
 
   const online = interview.mode === 'online';
   const destination = interviewDestination(interview);
@@ -77,20 +84,32 @@ export function InterviewDetailModal({
 
   return (
     <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent transparent visible>
-      <Pressable accessibilityRole="button" accessibilityLabel="Tutup detail interview" onPress={onClose} style={styles.backdrop}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Tutup detail interview"
+        onPress={onClose}
+        style={[
+          styles.backdrop,
+          {
+            paddingBottom: Math.max(12, insets.bottom + 8),
+            paddingHorizontal: compact ? 10 : 16,
+            paddingTop: Math.max(12, insets.top + 8),
+          },
+        ]}
+      >
         <Pressable
           accessibilityViewIsModal
           onPress={event => event.stopPropagation()}
-          style={styles.card}
+          style={[styles.card, {maxHeight: availableHeight}, compact && styles.cardCompact]}
           testID="interview-detail-modal"
         >
-          <View style={styles.header}>
+          <View style={[styles.header, compact && styles.headerCompact]}>
             <View style={[styles.calendarIcon, !online && styles.locationHeaderIcon]}>
               <Ionicons name={online ? 'calendar-outline' : 'location-outline'} size={23} color={online ? '#1268FF' : '#7B2FF7'} />
             </View>
             <View style={styles.headerCopy}>
-              <Text style={styles.headerTitle}>{online ? 'Jadwal Interview' : 'Detail Lokasi Interview'}</Text>
-              <Text style={styles.headerDate}>{longDate(interview.date)}</Text>
+              <Text maxFontSizeMultiplier={1.35} style={styles.headerTitle}>{online ? 'Jadwal Interview' : 'Detail Lokasi Interview'}</Text>
+              <Text maxFontSizeMultiplier={1.35} style={styles.headerDate}>{longDate(interview.date)}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Tutup detail interview" hitSlop={8} onPress={onClose} style={styles.closeButton}>
               <Ionicons name="close" size={23} color="#7A8496" />
@@ -101,8 +120,8 @@ export function InterviewDetailModal({
             <>
               <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 <View style={styles.summary}>
-                  <View style={styles.summaryTopline}>
-                    <View style={styles.companyBadge}>
+                  <View style={[styles.summaryTopline, compact && styles.summaryToplineCompact]}>
+                    <View style={[styles.companyBadge, compact && styles.companyBadgeCompact]}>
                       <Text numberOfLines={1} style={styles.companyBadgeText}>{interviewCompany(interview)}</Text>
                     </View>
                     <Text numberOfLines={2} style={styles.position}>{interviewPosition(interview)}</Text>
@@ -153,12 +172,12 @@ export function InterviewDetailModal({
           ) : (
             <ScrollView contentContainerStyle={styles.offlineContent} showsVerticalScrollIndicator={false}>
               <View style={styles.offlineCard}>
-                <View style={styles.offlineTitleRow}>
+                <View style={[styles.offlineTitleRow, compact && styles.offlineTitleRowCompact]}>
                   <View style={styles.offlineSessionCopy}>
                     <Ionicons name="business-outline" size={21} color="#1268FF" />
                     <Text numberOfLines={2} style={styles.offlineSessionTitle}>{sessionTitle}</Text>
                   </View>
-                  <View style={styles.scheduleBadge}><Text style={styles.scheduleBadgeText}>Jadwal Anda</Text></View>
+                  <View style={[styles.scheduleBadge, compact && styles.scheduleBadgeCompact]}><Text style={styles.scheduleBadgeText}>Jadwal Anda</Text></View>
                 </View>
                 <View style={styles.offlineTimeRow}>
                   <Ionicons name="time-outline" size={18} color="#98A2B3" />
@@ -198,8 +217,10 @@ export function InterviewDetailModal({
 
 const styles = StyleSheet.create({
   backdrop: {flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(2,18,51,0.62)', paddingHorizontal: 16, paddingVertical: 16},
-  card: {width: '100%', maxWidth: 420, maxHeight: '85%', borderRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden'},
+  card: {width: '100%', maxWidth: 420, borderRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden'},
+  cardCompact: {borderRadius: 18},
   header: {minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: '#E9EDF3', paddingHorizontal: 18, paddingVertical: 14},
+  headerCompact: {gap: 8, paddingHorizontal: 12, paddingVertical: 12},
   calendarIcon: {width: 46, height: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF5FF', flexShrink: 0},
   locationHeaderIcon: {backgroundColor: '#F4EEFF'},
   headerCopy: {flex: 1, minWidth: 0},
@@ -208,8 +229,10 @@ const styles = StyleSheet.create({
   closeButton: {width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0},
   content: {padding: 16},
   summary: {borderRadius: 16, backgroundColor: '#EAF3FF', padding: 15},
-  summaryTopline: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  summaryTopline: {minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8},
+  summaryToplineCompact: {alignItems: 'flex-start'},
   companyBadge: {maxWidth: '42%', height: 24, flexShrink: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#1268FF', paddingHorizontal: 10},
+  companyBadgeCompact: {maxWidth: '100%'},
   companyBadgeText: {maxWidth: '100%', fontFamily: F.semibold, fontSize: 10, lineHeight: 14, color: 'white', textAlign: 'center'},
   position: {flex: 1, minWidth: 0, fontFamily: F.semibold, fontSize: 13, lineHeight: 18, color: '#102450'},
   stage: {fontFamily: F.bold, fontSize: 16, lineHeight: 22, color: '#111827', marginTop: 12},
@@ -234,9 +257,11 @@ const styles = StyleSheet.create({
   offlineContent: {padding: 16},
   offlineCard: {borderWidth: 1, borderColor: '#E2E6EF', borderRadius: 18, backgroundColor: '#FFFFFF', padding: 18},
   offlineTitleRow: {flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10},
+  offlineTitleRowCompact: {flexWrap: 'wrap'},
   offlineSessionCopy: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9},
   offlineSessionTitle: {flex: 1, minWidth: 0, fontFamily: F.bold, fontSize: 15, lineHeight: 21, color: '#111827'},
   scheduleBadge: {flexShrink: 0, borderRadius: 999, backgroundColor: '#F4EEFF', paddingHorizontal: 12, paddingVertical: 6},
+  scheduleBadgeCompact: {marginLeft: 30},
   scheduleBadgeText: {fontFamily: F.semibold, fontSize: 10.5, color: '#7C2FD0'},
   offlineTimeRow: {flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 9},
   offlineTime: {fontFamily: F.medium, fontSize: 13, lineHeight: 18, color: '#202737'},

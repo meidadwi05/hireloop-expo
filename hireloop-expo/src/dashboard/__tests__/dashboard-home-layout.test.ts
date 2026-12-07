@@ -98,7 +98,9 @@ describe('dashboard home responsive layout', () => {
       pageWidth: 280,
       shortcutColumns: 2,
       summaryGap: 8,
-      summaryItemMinHeight: 86,
+      summaryItemMinHeight: 104,
+      summaryItemWidth: 122,
+      summaryStacked: true,
     });
     expect(getDashboardResponsiveLayout(390)).toMatchObject({
       compact: false,
@@ -108,12 +110,15 @@ describe('dashboard home responsive layout', () => {
       jobCardWidth: 322,
       pageWidth: 390,
       shortcutColumns: 4,
+      summaryItemWidth: 170,
+      summaryStacked: false,
     });
     expect(getDashboardResponsiveLayout(720)).toMatchObject({
       contentPadding: 24,
       contentWidth: 672,
       jobCardWidth: 370,
       pageWidth: 720,
+      summaryItemWidth: 331,
       wide: true,
     });
   });
@@ -126,6 +131,7 @@ describe('dashboard home responsive layout', () => {
       const layout = getDashboardResponsiveLayout(width);
       expect(layout.contentWidth).toBeGreaterThan(0);
       expect(layout.jobCardWidth).toBeLessThanOrEqual(layout.contentWidth);
+      expect((layout.summaryItemWidth * 2) + layout.summaryGap).toBeLessThanOrEqual(layout.contentWidth);
       expect(layout.contentPadding * 2 + layout.contentWidth).toBe(layout.pageWidth);
     }
   });

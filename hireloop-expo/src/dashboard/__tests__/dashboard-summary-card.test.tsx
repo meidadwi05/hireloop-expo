@@ -58,6 +58,19 @@ describe('dashboard summary card', () => {
     expect(gridStyle.flexWrap).toBe('wrap');
     expect(gridStyle.marginTop).toBe(-48);
     expect(gridStyle.zIndex).toBe(3);
+    expect(StyleSheet.flatten(screen.getByTestId('dashboard-summary-item-0').props.style).width).toBe(170);
+    expect(StyleSheet.flatten(screen.getByTestId('dashboard-summary-item-1').props.style).width).toBe(170);
+  });
+
+  it('mempertahankan grid 2x2 dengan ukuran piksel adaptif pada ponsel sempit', () => {
+    const screen = render(<SummaryCard {...props} viewportWidth={280} />);
+
+    for (const index of [0, 1, 2, 3]) {
+      const style = StyleSheet.flatten(screen.getByTestId(`dashboard-summary-item-${index}`).props.style);
+      expect(style.width).toBe(122);
+      expect(style.flexDirection).toBe('column');
+      expect(style.minHeight).toBeGreaterThanOrEqual(104);
+    }
   });
 
   it('memakai ikon solid rounded-square dengan shadow lembut dan teks rata kiri', () => {

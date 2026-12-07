@@ -37,18 +37,20 @@ export function InterviewCardMode({interview, variant}: {
       />
       {zoom ? (
         <>
-          <Text numberOfLines={1} style={textStyle}>Online ·</Text>
-          <Image
-            accessible={false}
-            resizeMode="contain"
-            source={zoomIcon}
-            style={styles.zoomIcon}
-            testID="interview-zoom-icon"
-          />
-          <Text numberOfLines={1} style={textStyle}>Zoom</Text>
+          <Text maxFontSizeMultiplier={1.35} numberOfLines={1} style={textStyle}>Online ·</Text>
+          <View style={styles.zoomProvider}>
+            <Image
+              accessible={false}
+              resizeMode="contain"
+              source={zoomIcon}
+              style={styles.zoomIcon}
+              testID="interview-zoom-icon"
+            />
+            <Text maxFontSizeMultiplier={1.35} numberOfLines={1} style={textStyle}>Zoom</Text>
+          </View>
         </>
       ) : (
-        <Text numberOfLines={1} style={textStyle}>{online ? onlineLabel : offlineLabel}</Text>
+        <Text maxFontSizeMultiplier={1.35} numberOfLines={2} style={textStyle}>{online ? onlineLabel : offlineLabel}</Text>
       )}
     </View>
   );
@@ -56,10 +58,11 @@ export function InterviewCardMode({interview, variant}: {
 
 const styles = StyleSheet.create({
   dateDot: {position: 'absolute', top: 6, left: 5, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF'},
-  modeRow: {flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5},
+  modeRow: {maxWidth: '100%', minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 5},
   modeText: {minWidth: 0, flexShrink: 1, fontFamily: 'PlusJakartaSans_500Medium'},
   dashboardText: {fontSize: 9.5, color: '#454B57'},
   scheduleText: {fontSize: 8.5, lineHeight: 12, color: '#344054'},
+  zoomProvider: {minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4},
   zoomIcon: {
     width: 12,
     height: 12,

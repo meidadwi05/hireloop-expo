@@ -8,13 +8,13 @@ export function OnboardingProgress({step}: {step: 1 | 2}) {
   return (
     <View style={[styles.wrap, narrow && styles.wrapNarrow]} accessibilityLabel={`Langkah ${step} dari 2`}>
       <View style={[styles.node, narrow && styles.nodeNarrow, step === 2 && styles.complete]}>
-        {step === 2 ? <Ionicons name="checkmark" size={narrow ? 25 : 30} color="white" /> : <Text style={styles.nodeText}>01</Text>}
+        {step === 2 ? <Ionicons name="checkmark" size={narrow ? 25 : 30} color="white" /> : <Text maxFontSizeMultiplier={1.2} style={styles.nodeText}>01</Text>}
       </View>
       <View style={styles.track}>
         <View style={[styles.fill, step === 2 && styles.completedFill, {width: step === 2 ? '50%' : '45%'}]} />
         {step === 2 ? <View style={styles.activeFill} /> : null}
       </View>
-      <View style={[styles.node, narrow && styles.nodeNarrow, step === 1 ? styles.inactive : null]}><Text style={styles.nodeText}>02</Text></View>
+      <View style={[styles.node, narrow && styles.nodeNarrow, step === 1 ? styles.inactive : null]}><Text maxFontSizeMultiplier={1.2} style={styles.nodeText}>02</Text></View>
     </View>
   );
 }

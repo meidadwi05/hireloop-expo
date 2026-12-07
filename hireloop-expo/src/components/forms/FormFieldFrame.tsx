@@ -86,6 +86,7 @@ const styles = StyleSheet.create({
     borderColor: '#DDE3EA',
     borderRadius: 12,
     borderWidth: 2,
+    minWidth: 0,
   },
   active: {borderColor: '#1268FF'},
   error: {borderColor: '#E25E6D'},
