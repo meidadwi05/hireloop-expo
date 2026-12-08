@@ -9,10 +9,30 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.provenforceindonesia.hireloop",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "associatedDomains": [
+        "applinks:hireloop-test.expo.app"
+      ]
     },
     "android": {
       "package": "com.provenforceindonesia.hireloop",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "hireloop-test.expo.app",
+              "pathPrefix": "/jobs/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./src/assets/android-icon-foreground.png",

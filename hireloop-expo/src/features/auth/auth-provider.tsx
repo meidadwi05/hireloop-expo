@@ -8,6 +8,7 @@ import {completeGoogleLogin as completeGoogleSession, startGoogleLogin} from './
 import type {CandidateUser, LoginInput} from './auth.types';
 import {
   clearLocalPushToken,
+  clearStoredPushToken,
   offerRecruitmentPushPermission,
   registerPushNotifications,
   revokePushNotifications,
@@ -21,6 +22,7 @@ type AuthContextValue = {
   login: (input: LoginInput) => Promise<void>;
   loginWithGoogle: () => Promise<boolean>;
   completeGoogleLogin: (code: string) => Promise<void>;
+  finishPasswordChange: () => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<CandidateUser | null>;
 };
@@ -142,9 +144,17 @@ export function AuthProvider({children}: PropsWithChildren) {
     clearSession();
   }, [clearSession]);
 
+  const finishPasswordChange = useCallback(async () => {
+    await Promise.all([
+      tokenStorage.remove().catch(() => undefined),
+      clearStoredPushToken().catch(clearLocalPushToken),
+    ]);
+    clearSession();
+  }, [clearSession]);
+
   const value = useMemo(
-    () => ({status, user, login, loginWithGoogle, completeGoogleLogin, logout, refreshUser}),
-    [status, user, login, loginWithGoogle, completeGoogleLogin, logout, refreshUser],
+    () => ({status, user, login, loginWithGoogle, completeGoogleLogin, finishPasswordChange, logout, refreshUser}),
+    [status, user, login, loginWithGoogle, completeGoogleLogin, finishPasswordChange, logout, refreshUser],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

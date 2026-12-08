@@ -23,7 +23,7 @@ const job: CandidateJobCard = {
   salaryLabel: 'Rp6.000.000 - Rp7.000.000 / bulan',
   urgent: true,
   active: true,
-  skills: ['Quality Control', 'Adaptability', 'Kolaborasi', 'Komunikasi', 'Safety'],
+  skills: ['Quality Control', 'Adaptability', 'Kolaborasi', 'Komunikasi', 'Safety', 'Audit', '5S'],
   applicantsCount: 3,
   closingDate: '2026-11-30',
   publishedAt: null,
@@ -57,7 +57,9 @@ describe('JobListingCard', () => {
     expect(screen.getByText('PT HireLoop Indonesia')).toBeTruthy();
     expect(screen.getByText('Dibutuhkan Segera')).toBeTruthy();
     expect(screen.getByText('3')).toBeTruthy();
-    expect(screen.getByText('+1')).toBeTruthy();
+    expect(screen.getByText('Safety')).toBeTruthy();
+    expect(screen.getByText('+2 lainnya')).toBeTruthy();
+    expect(screen.queryByText('Audit')).toBeNull();
 
     const detailButtonStyle = StyleSheet.flatten(screen.getByTestId('job-listing-detail-button').props.style);
     const detailTextStyle = StyleSheet.flatten(screen.getByText('Lihat Detail').props.style);

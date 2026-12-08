@@ -4,6 +4,7 @@ import {
   getDashboardSummaryIconRadius,
   getDashboardSummaryIconSize,
   getDashboardSummaryOverlap,
+  getDashboardShortcutLayout,
   getDashboardResponsiveLayout,
 } from '../dashboard.layout';
 
@@ -134,5 +135,59 @@ describe('dashboard home responsive layout', () => {
       expect((layout.summaryItemWidth * 2) + layout.summaryGap).toBeLessThanOrEqual(layout.contentWidth);
       expect(layout.contentPadding * 2 + layout.contentWidth).toBe(layout.pageWidth);
     }
+  });
+
+  test('menjaga empat pintasan tetap terbaca pada lebar 360 sampai 379', () => {
+    expect(getDashboardShortcutLayout(360)).toMatchObject({
+      columns: 4,
+      gap: 6,
+      iconSize: 28,
+      labelFontSize: 9.25,
+      minHeight: 92,
+      tileWidth: 75,
+    });
+    expect(getDashboardShortcutLayout(375)).toMatchObject({
+      columns: 4,
+      gap: 6,
+      iconSize: 29,
+      labelFontSize: 9.75,
+      tileWidth: 79,
+    });
+    expect(getDashboardShortcutLayout(390)).toMatchObject({
+      columns: 4,
+      gap: 9,
+      iconSize: 31,
+      labelFontSize: 10.5,
+      tileWidth: 80,
+    });
+  });
+
+  test('menggunakan dua kolom pada layar sempit atau font accessibility besar', () => {
+    expect(getDashboardShortcutLayout(320)).toMatchObject({
+      columns: 2,
+      gap: 8,
+      minHeight: 94,
+      tileWidth: 142,
+    });
+    expect(getDashboardShortcutLayout(359)).toMatchObject({
+      columns: 2,
+      tileWidth: 160,
+    });
+    expect(getDashboardShortcutLayout(390, 1.3)).toMatchObject({
+      columns: 2,
+      maxFontSizeMultiplier: 1.3,
+      minHeight: 104,
+      tileWidth: 160,
+    });
+  });
+
+  test('membatasi ukuran tile pintasan pada tablet', () => {
+    expect(getDashboardShortcutLayout(720)).toMatchObject({
+      columns: 4,
+      iconSize: 34,
+      labelFontSize: 11,
+      minHeight: 100,
+      tileWidth: 96,
+    });
   });
 });

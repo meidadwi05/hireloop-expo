@@ -180,6 +180,7 @@ export function mapJobCard(entry: unknown, index = 0): CandidateJobCard {
     id,
     key: `${source}:${id}`,
     source,
+    shareCode: asText(job.share_code) || undefined,
     title: asText(job.title, job.nama_lowongan, job.posisi, job.jabatan) || 'Posisi Pekerjaan',
     company: asText(job.company_name, project.client, project.nama_project, companyUser.company_name) || 'Perusahaan HireLoop',
     location,

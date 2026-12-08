@@ -8,7 +8,6 @@ import {
   ImageBackground,
   Pressable,
   RefreshControl,
-  Share,
   ScrollView,
   StyleSheet,
   Text,
@@ -29,6 +28,8 @@ import {useDashboardHome} from '../features/dashboard/hooks/use-dashboard-home';
 import {openInterviewApplication} from '../features/dashboard/interview-application-route';
 import {openInterviewDestination} from '../features/dashboard/interview-linking';
 import {getAppliedJobKeys, getJobCardApplyState} from '../features/jobs/job-card-apply';
+import {shareCandidateJob} from '../features/jobs/job-sharing';
+import {getJobCardSkillDisplay} from '../features/jobs/job-card-skills';
 import {useSavedJobs} from '../features/jobs/saved-jobs-provider';
 import type {JobCardModel} from '../features/jobs/jobs.types';
 import {CandidateEvaluationNotice} from './components/CandidateEvaluationNotice';
@@ -45,6 +46,7 @@ import {
   getDashboardSummaryIconRadius,
   getDashboardSummaryIconSize,
   getDashboardSummaryOverlap,
+  getDashboardShortcutLayout,
 } from './dashboard.layout';
 
 const F = {
@@ -460,12 +462,16 @@ export function NearestInterviewCard({containerWidth = 390, interviews, onOpenAl
   );
 }
 
-export function ShortcutGrid({containerWidth = 390, onNavigate}: {containerWidth?: number; onNavigate?: (route: DashboardRoute) => void} = {}) {
-  const compact = containerWidth < 360;
+export function ShortcutGrid({containerWidth = 390, fontScale = 1, onNavigate}: {
+  containerWidth?: number;
+  fontScale?: number;
+  onNavigate?: (route: DashboardRoute) => void;
+} = {}) {
+  const layout = getDashboardShortcutLayout(containerWidth, fontScale);
   return (
     <View>
-      <Text style={[styles.sectionTitle, compact && styles.sectionTitleCompact]}>Pintasan</Text>
-      <View style={[styles.shortcuts, compact && styles.shortcutsCompact]}>
+      <Text style={[styles.sectionTitle, layout.compact && styles.sectionTitleCompact]}>Pintasan</Text>
+      <View style={[styles.shortcuts, {columnGap: layout.gap, rowGap: layout.gap}]}>
         {shortcutItems.map(item => (
           <Pressable
             key={item.label}
@@ -474,10 +480,35 @@ export function ShortcutGrid({containerWidth = 390, onNavigate}: {containerWidth
             onPress={() => item.route
               ? onNavigate?.(item.route as DashboardRoute)
               : Alert.alert(item.label, `Halaman ${item.label} akan tersedia pada pembaruan berikutnya.`)}
-            style={({pressed}) => [styles.shortcut, compact && styles.shortcutCompact, pressed && styles.pressed]}
+            style={({pressed}) => [
+              styles.shortcut,
+              {
+                minHeight: layout.minHeight,
+                paddingHorizontal: layout.paddingHorizontal,
+                paddingVertical: layout.paddingVertical,
+                width: layout.tileWidth,
+              },
+              pressed && styles.pressed,
+            ]}
           >
-            <Ionicons name={item.icon} size={31} color={C.brightBlue} />
-            <Text style={styles.shortcutLabel}>{item.label}</Text>
+            <Ionicons name={item.icon} size={layout.iconSize} color={C.brightBlue} />
+            <Text
+              adjustsFontSizeToFit
+              ellipsizeMode="tail"
+              maxFontSizeMultiplier={layout.maxFontSizeMultiplier}
+              minimumFontScale={0.82}
+              numberOfLines={item.label.includes(' ') ? 2 : 1}
+              style={[
+                styles.shortcutLabel,
+                {
+                  fontSize: layout.labelFontSize,
+                  lineHeight: layout.labelLineHeight,
+                  marginTop: layout.labelGap,
+                },
+              ]}
+            >
+              {item.label}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -561,12 +592,11 @@ export function JobCard({compact = false, job, width, saved, applied = false, ap
   applyBlocked?: boolean;
   onApply: () => void;
   onOpen: () => void;
-  onShare: () => void;
+  onShare: () => Promise<boolean> | boolean | void;
   onToggleSaved: () => void;
 }) {
   const [shared, setShared] = useState(false);
-  const visibleSkills = job.skills.slice(0, 4);
-  const hiddenSkillCount = Math.max(0, job.skills.length - visibleSkills.length);
+  const {overflowLabel, visibleSkills} = getJobCardSkillDisplay(job.skills);
   const workMode = job.workType || 'On Site';
   const applyButton = getJobCardApplyState(applied, applyBlocked);
   const applyUnavailable = applied || applyBlocked || !job.active;
@@ -601,8 +631,14 @@ export function JobCard({compact = false, job, width, saved, applied = false, ap
             accessibilityLabel={shared ? 'Lowongan telah dibagikan' : 'Bagikan lowongan'}
             onPress={event => {
               event.stopPropagation();
-              setShared(true);
-              onShare();
+              const result = onShare();
+              if (result instanceof Promise) {
+                void result.then(didShare => {
+                  if (didShare !== false) setShared(true);
+                });
+              } else if (result !== false) {
+                setShared(true);
+              }
             }}
             hitSlop={8}
             style={({pressed}) => [styles.jobActionIconButton, shared && styles.jobActionIconButtonActive, pressed && styles.jobActionIconButtonPressed]}
@@ -641,7 +677,7 @@ export function JobCard({compact = false, job, width, saved, applied = false, ap
 
       <View style={styles.skillWrap}>
         {visibleSkills.map(skill => <View key={skill} style={styles.skillChip}><Text style={styles.skillText}>{skill}</Text></View>)}
-        {hiddenSkillCount > 0 && <View style={styles.skillChip}><Text style={styles.skillText}>+{hiddenSkillCount}</Text></View>}
+        {overflowLabel && <View style={styles.skillChip}><Text style={styles.skillText}>{overflowLabel}</Text></View>}
       </View>
 
       <View style={styles.jobStats}>
@@ -702,7 +738,8 @@ export function JobCard({compact = false, job, width, saved, applied = false, ap
           style={[styles.detailButton, compact && styles.jobActionButtonCompact]}
           testID="dashboard-job-detail-button"
         >
-          <Text style={styles.detailButtonText}>Lihat Detail  {'\u203A'}</Text>
+          <Text style={styles.detailButtonText}>Lihat Detail</Text>
+          <Ionicons name="chevron-forward" size={18} color={C.blue} />
         </Pressable>
       </View>
     </View>
@@ -769,7 +806,10 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
             applyBlocked={applyBlocked}
             onApply={() => router.push({pathname: '/(candidate)/jobs/[source]/[id]', params: {source: job.source, id: String(job.id)}} as never)}
             onOpen={() => router.push({pathname: '/(candidate)/jobs/[source]/[id]', params: {source: job.source, id: String(job.id)}} as never)}
-            onShare={() => void Share.share({message: `${job.title} di ${job.company} - ${job.location}`})}
+            onShare={() => shareCandidateJob(job).catch(error => {
+              Alert.alert('Gagal Membagikan Lowongan', error instanceof Error ? error.message : 'Coba lagi beberapa saat lagi.');
+              return false;
+            })}
             onToggleSaved={() => toggleSaved(job)}
           />
         ))}
@@ -829,7 +869,7 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
           {profileLoading
             ? <View style={[styles.profileCompletionLoading, {height: responsive.compact ? 178 : 186}]} />
             : <ProfileCompletionCard completion={profileCompletion} containerWidth={width} onOpenProfile={() => onNavigate?.('/profile')} />}
-          <ShortcutGrid containerWidth={width} onNavigate={onNavigate} />
+          <ShortcutGrid containerWidth={width} fontScale={fontScale} onNavigate={onNavigate} />
           {applicationsLoading ? (
             <RecentApplicationsSkeleton compact={responsive.compact} />
           ) : (
@@ -961,11 +1001,9 @@ const styles = StyleSheet.create({
   sectionTitleCompact: {fontSize: 16, lineHeight: 21},
   seeAllButton: {minHeight: 36, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6},
   seeAll: {fontFamily: F.semibold, fontSize: 10, color: C.blue},
-  shortcuts: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 15, gap: 9},
-  shortcutsCompact: {flexWrap: 'wrap', justifyContent: 'flex-start', gap: 8},
-  shortcut: {...shortcutShadow, flex: 1, minWidth: 0, minHeight: 98, borderRadius: 14, backgroundColor: '#EAF3FF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, paddingVertical: 12},
-  shortcutCompact: {flexBasis: '47%', minHeight: 86},
-  shortcutLabel: {fontFamily: F.medium, fontSize: 10.5, lineHeight: 14, color: '#164DB7', marginTop: 8, textAlign: 'center'},
+  shortcuts: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 15},
+  shortcut: {...shortcutShadow, flexGrow: 0, flexShrink: 0, borderRadius: 14, backgroundColor: '#EAF3FF', alignItems: 'center', justifyContent: 'center'},
+  shortcutLabel: {width: '100%', fontFamily: F.medium, color: '#164DB7', textAlign: 'center'},
   recentApplicationsCard: {...cardShadow, backgroundColor: 'white', borderRadius: 18, marginTop: 14, paddingHorizontal: 16, overflow: 'hidden'},
   recentEmpty: {minHeight: 140, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24},
   recentApplicationRow: {minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 12},
@@ -1034,12 +1072,12 @@ const styles = StyleSheet.create({
   jobDivider: {height: 1, backgroundColor: C.border, marginVertical: 14},
   jobButtons: {flexDirection: 'row', alignItems: 'center', gap: 8},
   jobButtonsCompact: {flexDirection: 'column', alignItems: 'stretch'},
-  jobActionButtonCompact: {flex: 0, width: '100%', minHeight: 42},
-  applyButton: {flex: 1.65, height: 40, overflow: 'hidden', borderRadius: 10},
+  jobActionButtonCompact: {flex: 0, width: '100%', minHeight: 47},
+  applyButton: {flex: 1.7, minHeight: 47, overflow: 'hidden', borderRadius: 10},
   applyButtonGradient: {flex: 1, width: '100%', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12},
   disabledApplyButton: {opacity: 0.5},
-  applyButtonText: {fontFamily: F.bold, fontSize: 10.5, color: 'white'},
-  detailButton: {flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4},
+  applyButtonText: {fontFamily: F.bold, fontSize: 12.5, color: 'white'},
+  detailButton: {flex: 1, minHeight: 47, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4},
   detailButtonText: {fontFamily: F.bold, fontSize: 12.5, color: C.blue, textAlign: 'center'},
   bottomNav: {...cardShadow, minHeight: 68, backgroundColor: 'white', borderTopWidth: 1, borderTopColor: '#EFF1F5', flexDirection: 'row', paddingTop: 9, paddingHorizontal: 7},
   bottomNavItem: {flex: 1, minHeight: 49, alignItems: 'center', justifyContent: 'center', gap: 3},

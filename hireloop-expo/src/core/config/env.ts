@@ -1,26 +1,29 @@
 const rawApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+const rawLandingPageUrl = process.env.EXPO_PUBLIC_LANDING_PAGE_URL?.trim();
 
-function normalizeApiUrl(value: string | undefined): string | undefined {
+function normalizeHttpUrl(value: string | undefined, variableName: string): string | undefined {
   if (!value) return undefined;
 
   let parsed: URL;
   try {
     parsed = new URL(value);
   } catch {
-    throw new Error('EXPO_PUBLIC_API_URL harus berupa URL HTTP/HTTPS yang valid.');
+    throw new Error(`${variableName} harus berupa URL HTTP/HTTPS yang valid.`);
   }
 
   if (!['http:', 'https:'].includes(parsed.protocol)) {
-    throw new Error('EXPO_PUBLIC_API_URL hanya mendukung protokol HTTP atau HTTPS.');
+    throw new Error(`${variableName} hanya mendukung protokol HTTP atau HTTPS.`);
   }
 
   return value.replace(/\/+$/, '');
 }
 
-const apiUrl = normalizeApiUrl(rawApiUrl);
+const apiUrl = normalizeHttpUrl(rawApiUrl, 'EXPO_PUBLIC_API_URL');
+const landingPageUrl = normalizeHttpUrl(rawLandingPageUrl, 'EXPO_PUBLIC_LANDING_PAGE_URL') ?? 'https://hireloop.site';
 
 export const env = {
   apiUrl,
+  landingPageUrl,
   isApiConfigured: Boolean(apiUrl),
 } as const;
 

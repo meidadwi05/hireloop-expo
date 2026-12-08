@@ -5,6 +5,7 @@ import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-nati
 
 import type {CandidateJobCard} from '../jobs.types';
 import {getJobCardApplyState} from '../job-card-apply';
+import {getJobCardSkillDisplay} from '../job-card-skills';
 import type {JobsIconLayout} from '../jobs-header.layout';
 import {JOBS_COLORS, JOBS_FONTS, jobsCardShadow} from './jobs.ui';
 
@@ -17,7 +18,7 @@ type JobListingCardProps = {
   onOpen: () => void;
   onApply: () => void;
   onToggleSaved: () => void;
-  onShare: () => void;
+  onShare: () => Promise<boolean> | boolean | void;
 };
 
 function MetaItem({icon, label, size}: {icon: React.ComponentProps<typeof Ionicons>['name']; label: string; size: number}) {
@@ -43,8 +44,7 @@ export function JobListingCard({
   const [shared, setShared] = useState(false);
   const {fontScale, width} = useWindowDimensions();
   const compact = width < 360 || fontScale >= 1.2;
-  const visibleSkills = job.skills.slice(0, 4);
-  const extraSkills = Math.max(0, job.skills.length - visibleSkills.length);
+  const {overflowLabel, visibleSkills} = getJobCardSkillDisplay(job.skills);
   const applyButton = getJobCardApplyState(applied, applyBlocked);
   const applyUnavailable = applied || applyBlocked || !job.active;
 
@@ -84,8 +84,14 @@ export function JobListingCard({
             hitSlop={8}
             onPress={event => {
               event?.stopPropagation();
-              setShared(true);
-              onShare();
+              const result = onShare();
+              if (result instanceof Promise) {
+                void result.then(didShare => {
+                  if (didShare !== false) setShared(true);
+                });
+              } else if (result !== false) {
+                setShared(true);
+              }
             }}
             style={({pressed}) => [styles.actionButton, shared && styles.actionButtonActive, pressed && styles.actionButtonPressed]}
             testID="job-listing-share-button"
@@ -134,8 +140,8 @@ export function JobListingCard({
               <Text numberOfLines={1} style={styles.skillText}>{skill}</Text>
             </View>
           ))}
-          {extraSkills > 0 && (
-            <View style={styles.skillChip}><Text style={styles.skillText}>+{extraSkills}</Text></View>
+          {overflowLabel && (
+            <View style={styles.skillChip}><Text style={styles.skillText}>{overflowLabel}</Text></View>
           )}
         </View>
       )}

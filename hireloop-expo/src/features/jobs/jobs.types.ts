@@ -11,6 +11,7 @@ export type CandidateJobCard = {
   id: number;
   key: string;
   source: CandidateJobSource;
+  shareCode?: string;
   title: string;
   company: string;
   location: string;

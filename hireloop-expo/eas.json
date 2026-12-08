@@ -8,7 +8,8 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_AUTH_CLIENT_TYPE": "mobile"
+        "EXPO_PUBLIC_AUTH_CLIENT_TYPE": "mobile",
+        "EXPO_PUBLIC_LANDING_PAGE_URL": "https://hireloop.site"
       },
       "android": {
         "buildType": "apk"
@@ -18,7 +19,8 @@
       "distribution": "internal",
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_AUTH_CLIENT_TYPE": "mobile"
+        "EXPO_PUBLIC_AUTH_CLIENT_TYPE": "mobile",
+        "EXPO_PUBLIC_LANDING_PAGE_URL": "https://hireloop.site"
       },
       "android": {
         "buildType": "apk"
@@ -30,7 +32,8 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://app.hireloop.site/api",
-        "EXPO_PUBLIC_AUTH_CLIENT_TYPE": "mobile"
+        "EXPO_PUBLIC_AUTH_CLIENT_TYPE": "mobile",
+        "EXPO_PUBLIC_LANDING_PAGE_URL": "https://hireloop.site"
       }
     },
     "production-apk": {
@@ -39,7 +42,8 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://app.hireloop.site/api",
-        "EXPO_PUBLIC_AUTH_CLIENT_TYPE": "mobile"
+        "EXPO_PUBLIC_AUTH_CLIENT_TYPE": "mobile",
+        "EXPO_PUBLIC_LANDING_PAGE_URL": "https://hireloop.site"
       },
       "android": {
         "buildType": "apk"

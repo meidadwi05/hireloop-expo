@@ -5,6 +5,7 @@ import {ScrollView, StyleSheet, View, useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {useAuth} from '../auth/auth-provider';
+import {consumePendingJobRoute} from '../jobs/pending-job-route.storage';
 import {clearRegisterContactDraft, loadRegisterContactDraft} from '../auth/register-draft.storage';
 import {goBackOrReplace} from '../../core/navigation/go-back-or-replace';
 import {ActionOverlayModal, type ActionOverlay} from '../../shared/components/ActionOverlayModal';
@@ -173,7 +174,8 @@ export function OnboardingScreen() {
           if (user?.id) await clearOnboardingDraft(user.id);
           const refreshedUser = await onboarding.refreshAfterSubmit();
           if (!refreshedUser) throw new Error('Profil sudah tersimpan, tetapi sesi belum dapat diperbarui. Silakan masuk kembali.');
-          router.replace('/(candidate)/(tabs)/home');
+          const pendingRoute = await consumePendingJobRoute();
+          router.replace((pendingRoute ?? '/(candidate)/(tabs)/home') as never);
         } catch (error) {
           if (!mounted.current) return;
           setOverlay({

@@ -2,12 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {router} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import React, {useMemo, useRef, useState} from 'react';
-import {Alert, FlatList, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {Alert, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {CandidatePageHeader} from '../../../components/ui/CandidatePageHeader';
 import {goBackOrReplace} from '../../../core/navigation/go-back-or-replace';
+import {mapUserApplications} from '../../applications/applications.mapper';
 import {useCandidateApplyAccess} from '../../auth/hooks/use-candidate-apply-access';
+import {getAppliedJobKeys} from '../job-card-apply';
+import {shareCandidateJob} from '../job-sharing';
 import {getJobsIconLayout} from '../jobs-header.layout';
 import {
   countSavedJobsByStatus,
@@ -80,6 +83,11 @@ export function SavedJobsScreen() {
   const {width} = useWindowDimensions();
   const {hydrated, isSaved, savedJobs, toggleSaved} = useSavedJobs();
   const applyAccess = useCandidateApplyAccess();
+  const userApplications = applyAccess.candidate?.job_applications;
+  const appliedJobKeys = useMemo(
+    () => getAppliedJobKeys(mapUserApplications(userApplications ?? [])),
+    [userApplications],
+  );
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SavedJobsSort>('newest');
   const [status, setStatus] = useState<SavedJobsStatus>('all');
@@ -193,11 +201,13 @@ export function SavedJobsScreen() {
               iconLayout={iconLayout}
               job={item}
               saved={isSaved(item.key)}
+              applied={appliedJobKeys.has(item.key)}
               applyBlocked={applyAccess.isTier2Banned}
               onApply={() => openJob(item)}
               onOpen={() => openJob(item)}
-              onShare={() => void Share.share({message: `${item.title} di ${item.company} - ${item.location}`}).catch(error => {
+              onShare={() => shareCandidateJob(item).catch(error => {
                 Alert.alert('Gagal Membagikan Lowongan', error instanceof Error ? error.message : 'Coba lagi beberapa saat lagi.');
+                return false;
               })}
               onToggleSaved={() => void toggleSaved(item)}
             />
@@ -227,6 +237,8 @@ export function SavedJobsScreen() {
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={[styles.content, {paddingBottom: Math.max(insets.bottom, 14) + 18}]}
+        onRefresh={() => void applyAccess.refetch()}
+        refreshing={applyAccess.isRefetching}
         showsVerticalScrollIndicator={false}
       />
       <DropdownMenu

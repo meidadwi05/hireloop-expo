@@ -68,7 +68,9 @@ describe('dashboard job card', () => {
     expect(screen.getByText('Berakhir 30 November 2026')).toBeTruthy();
     expect(screen.getByText('Tayang 5 hari yang lalu')).toBeTruthy();
     expect(screen.getByText('Diperbarui 5 hari yang lalu')).toBeTruthy();
-    expect(screen.getByText('+2')).toBeTruthy();
+    expect(screen.getByText('Teamwork')).toBeTruthy();
+    expect(screen.getByText('+1 lainnya')).toBeTruthy();
+    expect(screen.queryByText('Quality Control')).toBeNull();
     expect(screen.getByText('Lamar sekarang')).toBeTruthy();
     expect(screen.getByText(/Lihat Detail/)).toBeTruthy();
 
@@ -81,9 +83,11 @@ describe('dashboard job card', () => {
     expect(cardStyle.borderColor).toBe('#EDF1F7');
     expect(timestampsStyle.marginBottom).toBe(12);
     expect(buttonStyle.overflow).toBe('hidden');
+    expect(buttonStyle.minHeight).toBe(47);
     expect(screen.getByTestId('dashboard-job-apply-gradient').props.colors).toEqual(['#0865FF', '#003F9F']);
     expect(detailButtonStyle.alignItems).toBe('center');
     expect(detailButtonStyle.justifyContent).toBe('center');
+    expect(detailButtonStyle.minHeight).toBe(47);
     expect(detailTextStyle.fontFamily).toBe('PlusJakartaSans_700Bold');
     expect(detailTextStyle.fontSize).toBe(12.5);
 

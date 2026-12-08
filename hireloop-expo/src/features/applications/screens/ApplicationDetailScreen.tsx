@@ -7,7 +7,6 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -21,6 +20,7 @@ import {goBackOrReplace} from '../../../core/navigation/go-back-or-replace';
 import {dashboardKeys} from '../../dashboard/dashboard.keys';
 import {jobsApi} from '../../jobs/api/jobs.api';
 import {JobApplicationRequirementsSheet} from '../../jobs/components/JobApplicationRequirementsSheet';
+import {shareCandidateJob} from '../../jobs/job-sharing';
 import {jobsKeys} from '../../jobs/jobs.keys';
 import {useSavedJobs} from '../../jobs/saved-jobs-provider';
 import type {CandidateJobDetail, CandidateJobSource} from '../../jobs/jobs.types';
@@ -291,10 +291,13 @@ export function ApplicationDetailScreen({source, id, applicationId, openRequirem
                   accessibilityLabel={shared ? 'Lowongan telah dibagikan' : 'Bagikan lowongan'}
                   accessibilityRole="button"
                   onPress={() => {
-                    setShared(true);
-                    void Share.share({message: `${job.title} di ${job.company} - ${job.location}`}).catch(error => {
-                      Alert.alert('Gagal Membagikan Lowongan', error instanceof Error ? error.message : 'Coba lagi beberapa saat lagi.');
-                    });
+                    void shareCandidateJob(job)
+                      .then(didShare => {
+                        if (didShare) setShared(true);
+                      })
+                      .catch(error => {
+                        Alert.alert('Gagal Membagikan Lowongan', error instanceof Error ? error.message : 'Coba lagi beberapa saat lagi.');
+                      });
                   }}
                   style={[styles.shareButton, shared && styles.shareButtonActive]}
                 >

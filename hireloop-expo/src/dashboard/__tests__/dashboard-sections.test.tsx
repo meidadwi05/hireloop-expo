@@ -172,6 +172,36 @@ describe('dashboard sections', () => {
     expect(StyleSheet.flatten(firstTile.props.style).elevation).toBe(2);
   });
 
+  it('menjaga label Performance satu baris pada Android lebar 360', () => {
+    const screen = render(<ShortcutGrid containerWidth={360} />);
+
+    const performanceTile = screen.getByLabelText('Buka Performance');
+    const performanceLabel = screen.getByText('Performance');
+
+    expect(StyleSheet.flatten(performanceTile.props.style)).toMatchObject({
+      minHeight: 92,
+      paddingHorizontal: 3,
+      width: 75,
+    });
+    expect(performanceLabel.props.adjustsFontSizeToFit).toBe(true);
+    expect(performanceLabel.props.maxFontSizeMultiplier).toBe(1.2);
+    expect(performanceLabel.props.minimumFontScale).toBe(0.82);
+    expect(performanceLabel.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(performanceLabel.props.style)).toMatchObject({
+      fontSize: 9.25,
+      lineHeight: 12,
+    });
+  });
+
+  it('mengubah pintasan menjadi dua kolom saat font perangkat diperbesar', () => {
+    const screen = render(<ShortcutGrid containerWidth={390} fontScale={1.3} />);
+
+    expect(StyleSheet.flatten(screen.getByLabelText('Buka Performance').props.style)).toMatchObject({
+      minHeight: 104,
+      width: 160,
+    });
+  });
+
   it('membuka Profil Saya melalui route pintasan di luar tab Akun', () => {
     const onNavigate = jest.fn();
     const screen = render(<ShortcutGrid onNavigate={onNavigate} />);

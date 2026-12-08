@@ -156,6 +156,10 @@ export async function revokePushNotifications(): Promise<void> {
   window.localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
+export async function clearStoredPushToken(): Promise<void> {
+  clearLocalPushToken();
+}
+
 export function clearLocalPushToken(): void {
   if (typeof window !== 'undefined') window.localStorage.removeItem(TOKEN_STORAGE_KEY);
 }

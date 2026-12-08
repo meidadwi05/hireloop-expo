@@ -6,6 +6,7 @@ describe('mapJobCard', () => {
       source: 'job-posting',
       job: {
         id: 7,
+        share_code: 'public-hash-7',
         title: 'Mobile Developer',
         company_name: 'HireLoop',
         location: 'Jakarta',
@@ -17,6 +18,7 @@ describe('mapJobCard', () => {
 
     expect(result.id).toBe(7);
     expect(result.key).toBe('job-posting:7');
+    expect(result.shareCode).toBe('public-hash-7');
     expect(result.title).toBe('Mobile Developer');
     expect(result.skills).toEqual(['React Native', 'TypeScript']);
     expect(result.salary).toContain('8.000.000');

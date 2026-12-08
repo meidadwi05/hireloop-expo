@@ -112,3 +112,34 @@ export function getDashboardResponsiveLayout(viewportWidth: number) {
     wide,
   } as const;
 }
+
+export function getDashboardShortcutLayout(viewportWidth: number, fontScale = 1) {
+  const responsive = getDashboardResponsiveLayout(viewportWidth);
+  const safeFontScale = Number.isFinite(fontScale) && fontScale > 0
+    ? clamp(fontScale, 1, 2)
+    : 1;
+  const accessibilityLayout = safeFontScale > 1.2 && responsive.pageWidth < 480;
+  const columns = responsive.pageWidth < 360 || accessibilityLayout ? 2 : 4;
+  const denseFourColumn = columns === 4 && responsive.pageWidth < 380;
+  const gap = columns === 2 ? 8 : denseFourColumn ? 6 : responsive.wide ? 12 : 9;
+  const availableTileWidth = Math.floor(
+    (responsive.contentWidth - (gap * (columns - 1))) / columns,
+  );
+  const maximumTileWidth = columns === 2 ? 160 : 96;
+  const tileWidth = Math.min(availableTileWidth, maximumTileWidth);
+
+  return {
+    columns,
+    compact: responsive.compact,
+    gap,
+    iconSize: denseFourColumn ? (responsive.pageWidth <= 360 ? 28 : 29) : responsive.wide ? 34 : 31,
+    labelFontSize: denseFourColumn ? (responsive.pageWidth <= 360 ? 9.25 : 9.75) : responsive.wide ? 11 : 10.5,
+    labelGap: denseFourColumn ? 7 : 8,
+    labelLineHeight: denseFourColumn ? (responsive.pageWidth <= 360 ? 12 : 13) : responsive.wide ? 15 : 14,
+    maxFontSizeMultiplier: columns === 2 ? 1.3 : 1.2,
+    minHeight: accessibilityLayout ? 104 : denseFourColumn ? 92 : columns === 2 ? 94 : responsive.wide ? 100 : 98,
+    paddingHorizontal: denseFourColumn ? 3 : 5,
+    paddingVertical: denseFourColumn ? 10 : 12,
+    tileWidth,
+  } as const;
+}

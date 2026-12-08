@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Share,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -16,6 +15,7 @@ import {mapUserApplications} from '../../applications/applications.mapper';
 import {useCandidateApplyAccess} from '../../auth/hooks/use-candidate-apply-access';
 import {useCandidateJobs} from '../hooks/use-candidate-jobs';
 import {getAppliedJobKeys} from '../job-card-apply';
+import {shareCandidateJob} from '../job-sharing';
 import {getJobsIconLayout} from '../jobs-header.layout';
 import {useSavedJobs} from '../saved-jobs-provider';
 import type {CandidateJobCard, CandidateJobQuery} from '../jobs.types';
@@ -94,8 +94,9 @@ export function JobsScreen() {
               applyBlocked={applyAccess.isTier2Banned}
               onApply={() => openJob(item)}
               onOpen={() => openJob(item)}
-              onShare={() => void Share.share({message: `${item.title} di ${item.company} - ${item.location}`}).catch(error => {
+              onShare={() => shareCandidateJob(item).catch(error => {
                 Alert.alert('Gagal Membagikan Lowongan', error instanceof Error ? error.message : 'Coba lagi beberapa saat lagi.');
+                return false;
               })}
               onToggleSaved={() => void toggleSaved(item)}
             />

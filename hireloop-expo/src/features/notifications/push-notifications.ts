@@ -229,6 +229,15 @@ export async function revokePushNotifications(): Promise<void> {
   await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
 }
 
+export async function clearStoredPushToken(): Promise<void> {
+  clearLocalPushToken();
+  await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
+  if (supportsPush()) {
+    Notifications.clearLastNotificationResponse();
+    await Notifications.dismissAllNotificationsAsync().catch(() => undefined);
+  }
+}
+
 export function clearLocalPushToken(): void {
   syncForSession = undefined;
   setPushStatus('unsupported');
