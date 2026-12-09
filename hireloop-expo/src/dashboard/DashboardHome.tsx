@@ -271,7 +271,7 @@ export function ProfileCompletionCard({completion, containerWidth = 390, onOpenP
 
   return (
     <View style={[styles.profileCard, compact && styles.profileCardCompact]} testID="profile-completion-card">
-      <View style={styles.profileCopy}>
+      <View style={[styles.profileCopy, compact && styles.profileCopyCompact]}>
         <Text
           adjustsFontSizeToFit
           minimumFontScale={0.88}
@@ -288,17 +288,24 @@ export function ProfileCompletionCard({completion, containerWidth = 390, onOpenP
         >
           Lengkapi data dan pengalaman kerjamu untuk meningkatkan peluang dipanggil interview!
         </Text>
-        <View style={styles.progressHeader}>
-          <View />
-          <Text style={styles.progressValue}>{completion}%</Text>
-        </View>
-        <View style={styles.progressTrack}>
-          <View style={[styles.progressFill, {width: `${completion}%`}]} />
+        <View
+          style={[styles.profileProgress, compact && styles.profileProgressCompact]}
+          testID="profile-completion-progress"
+        >
+          <View style={styles.progressHeader}>
+            <View />
+            <Text style={styles.progressValue}>{completion}%</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, {width: `${completion}%`}]} />
+          </View>
         </View>
         <Pressable
+          accessibilityLabel={`Lengkapi profil, kelengkapan saat ini ${completion} persen`}
           accessibilityRole="button"
           onPress={onOpenProfile}
           style={[styles.profileButton, compact && styles.profileButtonCompact]}
+          testID="profile-completion-button"
         >
           <LinearGradient
             colors={['#0145C0', '#00205A']}
@@ -307,7 +314,15 @@ export function ProfileCompletionCard({completion, containerWidth = 390, onOpenP
             style={styles.profileButtonGradient}
             testID="profile-completion-gradient"
           >
-            <Text style={styles.profileButtonText}>Lengkapi sekarang</Text>
+            <Text
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={1.2}
+              minimumFontScale={0.9}
+              numberOfLines={1}
+              style={styles.profileButtonText}
+            >
+              Lengkapi sekarang
+            </Text>
           </LinearGradient>
         </Pressable>
       </View>
@@ -867,7 +882,7 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
                 onOpenAll={() => onNavigate?.('/(candidate)/interviews')}
               />}
           {profileLoading
-            ? <View style={[styles.profileCompletionLoading, {height: responsive.compact ? 178 : 186}]} />
+            ? <View style={[styles.profileCompletionLoading, {height: responsive.compact ? 182 : 190}]} />
             : <ProfileCompletionCard completion={profileCompletion} containerWidth={width} onOpenProfile={() => onNavigate?.('/profile')} />}
           <ShortcutGrid containerWidth={width} fontScale={fontScale} onNavigate={onNavigate} />
           {applicationsLoading ? (
@@ -949,23 +964,26 @@ const styles = StyleSheet.create({
   errorBannerCompact: {alignItems: 'flex-start', flexWrap: 'wrap'},
   errorText: {fontFamily: F.regular, fontSize: 11, lineHeight: 16, color: '#805219', flex: 1},
   retryText: {fontFamily: F.bold, fontSize: 10, color: C.blue},
-  profileCard: {...cardShadow, minHeight: 172, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden', borderRadius: 18, backgroundColor: 'white', padding: 16},
-  profileCardCompact: {minHeight: 164, flexDirection: 'row', gap: 6, padding: 14},
-  profileCopy: {flex: 1, minWidth: 0, zIndex: 2},
+  profileCard: {...cardShadow, position: 'relative', minHeight: 190, overflow: 'hidden', borderRadius: 18, backgroundColor: 'white', padding: 16},
+  profileCardCompact: {minHeight: 182, padding: 14},
+  profileCopy: {width: '100%', minWidth: 0, zIndex: 2, paddingRight: 132},
+  profileCopyCompact: {paddingRight: 104},
   profileTitle: {fontFamily: F.bold, fontSize: 17, lineHeight: 22, color: C.ink},
   profileTitleCompact: {fontSize: 15.5, lineHeight: 20},
   profileDescription: {fontFamily: F.regular, fontSize: 10.5, lineHeight: 15, color: '#333943', marginTop: 5},
   profileDescriptionCompact: {fontSize: 9.5, lineHeight: 14},
-  progressHeader: {minHeight: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 5},
+  profileProgress: {width: '100%', maxWidth: 190, marginTop: 5},
+  profileProgressCompact: {maxWidth: 160},
+  progressHeader: {minHeight: 18, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between'},
   progressValue: {fontFamily: F.bold, fontSize: 13, lineHeight: 17, color: C.ink},
   progressTrack: {height: 6, borderRadius: 5, backgroundColor: '#EEF0F4', marginTop: 3, width: '100%', overflow: 'hidden'},
   progressFill: {height: '100%', borderRadius: 5, backgroundColor: C.blue},
-  profileButton: {height: 40, minWidth: 150, borderRadius: 10, alignSelf: 'flex-start', marginTop: 13, overflow: 'hidden'},
-  profileButtonCompact: {height: 38, alignSelf: 'stretch', minWidth: 0},
-  profileButtonGradient: {flex: 1, width: '100%', paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center'},
-  profileButtonText: {fontFamily: F.semibold, fontSize: 11, color: 'white'},
-  profileIllustration: {width: 104, height: 126, flexShrink: 0, alignSelf: 'center'},
-  profileIllustrationCompact: {width: 82, height: 104},
+  profileButton: {width: '100%', maxWidth: 170, minHeight: 42, borderRadius: 10, alignSelf: 'flex-start', marginTop: 12, overflow: 'hidden'},
+  profileButtonCompact: {maxWidth: 148, minHeight: 42},
+  profileButtonGradient: {width: '100%', minHeight: 42, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center', justifyContent: 'center'},
+  profileButtonText: {fontFamily: F.semibold, fontSize: 11, lineHeight: 16, color: 'white', textAlign: 'center'},
+  profileIllustration: {position: 'absolute', right: 6, bottom: 0, width: 136, height: 170},
+  profileIllustrationCompact: {right: 2, width: 104, height: 130},
   interviewCard: {...cardShadow, backgroundColor: 'white', borderRadius: 18, padding: 10, marginTop: 13, overflow: 'hidden'},
   interviewCardCompact: {padding: 8},
   interviewContent: {flexDirection: 'row', alignItems: 'stretch', minHeight: 112},

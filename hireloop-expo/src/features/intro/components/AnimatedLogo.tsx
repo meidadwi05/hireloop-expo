@@ -1,6 +1,8 @@
 import React from 'react';
 import {Animated, StyleSheet, View} from 'react-native';
 
+import {INTRO_ASSETS} from '../intro.assets';
+
 type AnimatedLogoProps = {
   progress: Animated.Value;
   width: number;
@@ -12,7 +14,7 @@ export function AnimatedLogo({progress, width}: AnimatedLogoProps) {
       <Animated.Image
         accessibilityLabel="Logo HireLoop"
         resizeMode="contain"
-        source={require('../../../assets/HireLoopLogo.png')}
+        source={INTRO_ASSETS.logo}
         style={[
           styles.logo,
           {

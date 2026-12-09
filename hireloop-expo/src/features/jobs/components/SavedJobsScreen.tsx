@@ -66,7 +66,7 @@ function DropdownMenu({visible, anchor, options, title, value, viewportWidth, on
                   }}
                   style={styles.dropdownOption}
                 >
-                  <Text numberOfLines={1} style={[styles.dropdownOptionText, selected && styles.dropdownOptionTextSelected]}>{option.label}</Text>
+                  <Text ellipsizeMode="tail" numberOfLines={1} style={[styles.dropdownOptionText, selected && styles.dropdownOptionTextSelected]}>{option.label}</Text>
                   <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? JOBS_COLORS.blue : '#A8B3C3'} size={21} />
                 </Pressable>
               );
@@ -138,18 +138,23 @@ export function SavedJobsScreen() {
               iconSize={iconLayout.searchIconSize}
               iconSlotSize={iconLayout.iconSlotSize}
               onChangeText={setSearch}
+              placeholder="Cari posisi..."
               value={search}
             />
           </View>
-          <View ref={sortAnchorRef} collapsable={false} style={styles.sortAnchor}>
+          <View
+            ref={sortAnchorRef}
+            collapsable={false}
+            style={[styles.sortAnchor, {width: containerWidth <= 350 ? 82 : 88}]}
+          >
             <Pressable
               accessibilityLabel="Filter urutan lowongan disimpan"
               accessibilityRole="button"
               onPress={() => openSortDropdown(sortAnchorRef.current)}
               style={({pressed}) => [styles.filterControl, styles.sortControl, pressed && styles.controlPressed]}
             >
-              <Ionicons name="options-outline" size={18} color="#49607F" />
-              <Text style={styles.filterControlText}>Filter</Text>
+              <Ionicons name="options-outline" size={17} color="#49607F" />
+              <Text ellipsizeMode="tail" numberOfLines={1} style={styles.filterControlText}>Filter</Text>
               {sort === 'oldest' ? <View style={styles.filterDot} /> : null}
             </Pressable>
           </View>
@@ -171,6 +176,7 @@ export function SavedJobsScreen() {
                 testID={`saved-status-${item.value}`}
               >
                 <Text
+                  ellipsizeMode="tail"
                   numberOfLines={1}
                   style={[
                     styles.statusText,
@@ -260,12 +266,12 @@ const styles = StyleSheet.create({
   list: {flex: 1},
   content: {flexGrow: 1},
   controlsSheet: {position: 'relative', zIndex: 2, backgroundColor: JOBS_COLORS.background, paddingTop: 14, paddingBottom: 14, gap: 12},
-  filterRow: {width: '100%', minHeight: 52, flexDirection: 'row', alignItems: 'stretch', gap: 9},
+  filterRow: {width: '100%', minHeight: 52, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'flex-end', gap: 8},
   searchAnchor: {flex: 1, minWidth: 0},
-  sortAnchor: {width: 100, flexShrink: 0},
-  filterControl: {minHeight: 52, flex: 1, borderRadius: 14, borderWidth: 1, borderColor: '#D5DDE9', backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12},
+  sortAnchor: {flexShrink: 0, marginLeft: 'auto'},
+  filterControl: {minHeight: 52, flex: 1, borderRadius: 14, borderWidth: 1, borderColor: '#D5DDE9', backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9},
   sortControl: {justifyContent: 'center'},
-  filterControlText: {flex: 1, minWidth: 0, fontFamily: JOBS_FONTS.semibold, fontSize: 11.5, color: '#283A5C'},
+  filterControlText: {flex: 1, minWidth: 0, fontFamily: JOBS_FONTS.semibold, fontSize: 10.5, color: '#283A5C'},
   filterDot: {position: 'absolute', right: 8, top: 7, width: 6, height: 6, borderRadius: 3, backgroundColor: JOBS_COLORS.blue},
   controlPressed: {opacity: 0.72},
   statusTabs: {alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7},

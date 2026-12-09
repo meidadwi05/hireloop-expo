@@ -1,4 +1,5 @@
 import {act, fireEvent, render, within} from '@testing-library/react-native';
+import {Asset} from 'expo-asset';
 import {router} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import React from 'react';
@@ -7,8 +8,11 @@ import {AccessibilityInfo, Animated, StyleSheet} from 'react-native';
 import WelcomeRoute from '../../../app/(public)/welcome';
 import {
   ONBOARDING_SPLASH_DURATION_MS,
+  ONBOARDING_SPLASH_FINISH_DURATION_MS,
   ONBOARDING_SPLASH_LINE_DURATION_MS,
   ONBOARDING_SPLASH_LOGO_DURATION_MS,
+  ONBOARDING_SPLASH_MAX_WAIT_MS,
+  ONBOARDING_SPLASH_MIN_WAIT_MS,
   ONBOARDING_SPLASH_TAGLINE_DURATION_MS,
   ONBOARDING_SPLASH_TAGLINE_STAGGER_MS,
 } from '../components/OnboardingSplash';
@@ -18,11 +22,15 @@ jest.mock('expo-status-bar', () => ({StatusBar: jest.fn(() => null)}));
 
 const mockedRouter = router as jest.Mocked<typeof router>;
 const mockedStatusBar = StatusBar as unknown as jest.Mock;
+const mockedLoadAsync = Asset.loadAsync as jest.MockedFunction<typeof Asset.loadAsync>;
 const TEST_PAGE_WIDTH = 320;
 const slideIds = ['discover', 'tracking', 'multi-apply', 'recommendation'] as const;
 
 async function finishSplash() {
-  act(() => jest.advanceTimersByTime(ONBOARDING_SPLASH_DURATION_MS));
+  await act(async () => Promise.resolve());
+  act(() => jest.advanceTimersByTime(ONBOARDING_SPLASH_MIN_WAIT_MS));
+  await act(async () => Promise.resolve());
+  act(() => jest.advanceTimersByTime(ONBOARDING_SPLASH_FINISH_DURATION_MS));
   await act(async () => Promise.resolve());
 }
 
@@ -43,6 +51,7 @@ describe('alur onboarding intro', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
+    mockedLoadAsync.mockResolvedValue([]);
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   });
 
@@ -52,29 +61,62 @@ describe('alur onboarding intro', () => {
     jest.restoreAllMocks();
   });
 
-  it('menampilkan splash 3,5 detik dengan logo, loading line, dan tagline terpisah', async () => {
+  it('menampilkan splash ringkas sambil memuat asset kritis', async () => {
     const timingSpy = jest.spyOn(Animated, 'timing');
     const screen = render(<WelcomeRoute />);
 
-    expect(ONBOARDING_SPLASH_DURATION_MS).toBe(3500);
-    expect(ONBOARDING_SPLASH_LINE_DURATION_MS).toBe(3500);
-    expect(ONBOARDING_SPLASH_LOGO_DURATION_MS).toBe(900);
-    expect(ONBOARDING_SPLASH_TAGLINE_DURATION_MS).toBe(720);
-    expect(ONBOARDING_SPLASH_TAGLINE_STAGGER_MS).toBe(220);
+    expect(ONBOARDING_SPLASH_DURATION_MS).toBe(1800);
+    expect(ONBOARDING_SPLASH_LINE_DURATION_MS).toBe(1620);
+    expect(ONBOARDING_SPLASH_LOGO_DURATION_MS).toBe(650);
+    expect(ONBOARDING_SPLASH_TAGLINE_DURATION_MS).toBe(440);
+    expect(ONBOARDING_SPLASH_TAGLINE_STAGGER_MS).toBe(130);
     expect(screen.getByTestId('splash-logo')).toBeTruthy();
     expect(screen.getByTestId('splash-gradient-line')).toBeTruthy();
     expect(screen.getByTestId('splash-tagline-one')).toBeTruthy();
     expect(screen.getByTestId('splash-tagline-two')).toBeTruthy();
     expect(timingSpy).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({duration: 3500, toValue: 1, useNativeDriver: true}),
+      expect.objectContaining({duration: 1620, toValue: 0.9, useNativeDriver: true}),
     );
 
-    act(() => jest.advanceTimersByTime(3499));
+    act(() => jest.advanceTimersByTime(ONBOARDING_SPLASH_MIN_WAIT_MS - 1));
     expect(screen.getByTestId('onboarding-splash')).toBeTruthy();
-    await finishSplash();
+    act(() => jest.advanceTimersByTime(1));
+    await act(async () => Promise.resolve());
+    act(() => jest.advanceTimersByTime(ONBOARDING_SPLASH_FINISH_DURATION_MS));
+    await act(async () => Promise.resolve());
     expect(screen.getByTestId('intro-screen')).toBeTruthy();
   }, 10000);
+
+  it('memanaskan asset kritis dan asset halaman berikutnya secara paralel', async () => {
+    render(<WelcomeRoute />);
+    await act(async () => Promise.resolve());
+
+    expect(mockedLoadAsync).toHaveBeenCalledTimes(2);
+    expect(mockedLoadAsync.mock.calls[0]?.[0]).toHaveLength(2);
+    expect(mockedLoadAsync.mock.calls[1]?.[0]).toHaveLength(5);
+  });
+
+  it('tetap membuka carousel saat preload kritis melewati batas maksimum', async () => {
+    mockedLoadAsync.mockImplementationOnce(() => new Promise<never>(() => undefined));
+    const screen = render(<WelcomeRoute />);
+
+    act(() => jest.advanceTimersByTime(ONBOARDING_SPLASH_MAX_WAIT_MS));
+    await act(async () => Promise.resolve());
+    act(() => jest.advanceTimersByTime(ONBOARDING_SPLASH_FINISH_DURATION_MS));
+    await act(async () => Promise.resolve());
+
+    expect(screen.getByTestId('intro-screen')).toBeTruthy();
+  });
+
+  it('tetap membuka carousel saat preload asset kritis gagal', async () => {
+    mockedLoadAsync.mockRejectedValueOnce(new Error('asset unavailable'));
+    const screen = render(<WelcomeRoute />);
+
+    await finishSplash();
+
+    expect(screen.getByTestId('intro-screen')).toBeTruthy();
+  });
 
   it('menempatkan seluruh kontrol di dalam setiap halaman pager', async () => {
     const screen = render(<WelcomeRoute />);

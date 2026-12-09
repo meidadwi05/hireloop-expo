@@ -11,9 +11,17 @@ type JobsSearchFieldProps = {
   iconSize: number;
   iconSlotSize: number;
   onChangeText: (value: string) => void;
+  placeholder?: string;
 };
 
-export function JobsSearchField({value, height, iconSize, iconSlotSize, onChangeText}: JobsSearchFieldProps) {
+export function JobsSearchField({
+  value,
+  height,
+  iconSize,
+  iconSlotSize,
+  onChangeText,
+  placeholder = 'Cari posisi, perusahaan...',
+}: JobsSearchFieldProps) {
   return (
     <FormTextInput
       accessibilityLabel="Cari posisi, perusahaan, atau lokasi"
@@ -26,7 +34,7 @@ export function JobsSearchField({value, height, iconSize, iconSlotSize, onChange
         <Ionicons name="search-outline" color="#536684" size={iconSize} />
       </View>}
       onChangeText={onChangeText}
-      placeholder="Cari posisi, perusahaan, atau lokasi"
+      placeholder={placeholder}
       placeholderTextColor="#8F9AB0"
       returnKeyType="search"
       rightAccessory={value ? (

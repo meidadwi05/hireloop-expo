@@ -102,8 +102,8 @@ export function EducationModal({visible, initialValue, majorOptions, majorLoadin
               ) : majorSupported ? (
                 <SelectField presentation="inline" tone="light" label="Jurusan (Opsional)" searchable value={value.majorId ? String(value.majorId) : customMajorValue} onChange={updateMajor} options={selectableMajorOptions} placeholder={majorOptions.length ? 'Pilih jurusan' : 'Jurusan belum tersedia'} error={errors.majorName} />
               ) : null}
-              <DateField presentation="inline" tone="light" label="Mulai Pendidikan (Opsional)" disabled={noFormalEducation} value={value.startDate} onChange={next => update('startDate', next)} maximumDate={new Date()} error={errors.startDate} />
-              <DateField presentation="inline" tone="light" label="Selesai Pendidikan (Opsional)" disabled={noFormalEducation || value.ongoing} value={value.endDate} onChange={next => update('endDate', next)} minimumDate={isoToLocalDate(value.startDate) ?? undefined} maximumDate={new Date()} error={errors.endDate} />
+              <DateField tone="light" label="Mulai Pendidikan (Opsional)" disabled={noFormalEducation} value={value.startDate} onChange={next => update('startDate', next)} maximumDate={new Date()} error={errors.startDate} />
+              <DateField tone="light" label="Selesai Pendidikan (Opsional)" disabled={noFormalEducation || value.ongoing} value={value.endDate} onChange={next => update('endDate', next)} minimumDate={isoToLocalDate(value.startDate) ?? undefined} maximumDate={new Date()} error={errors.endDate} />
               {!noFormalEducation ? <CheckboxField tone="light" label="Sedang berlangsung" checked={value.ongoing} onChange={next => { update('ongoing', next); if (next) update('endDate', ''); }} /> : null}
             </ScrollView>
             <View style={styles.actions}>

@@ -8,38 +8,54 @@ import {JOBS_COLORS, JOBS_FONTS} from './jobs.ui';
 type Priority = NonNullable<CandidateJobQuery['priority']>;
 type JobsCategoryTabsProps = {value: Priority; onChange: (value: Priority) => void};
 
-function Tab({active, label, onPress}: {active: boolean; label: string; onPress: () => void}) {
-  if (active) {
-    return (
-      <Pressable accessibilityRole="tab" accessibilityState={{selected: true}} onPress={onPress} style={styles.tab}>
-        <LinearGradient colors={['#0865FF', '#004FC8']} start={{x: 0, y: 0}} end={{x: 1, y: 1}} style={styles.activeFill}>
-          <Text style={styles.activeText}>{label}</Text>
-        </LinearGradient>
-      </Pressable>
-    );
-  }
-
+function Tab({active, label, onPress, testID}: {active: boolean; label: string; onPress: () => void; testID: string}) {
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{selected: false}} onPress={onPress} style={[styles.tab, styles.inactive]}>
-      <Text style={styles.inactiveText}>{label}</Text>
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="tab"
+      accessibilityState={{selected: active}}
+      onPress={onPress}
+      style={({pressed}) => [styles.tab, active ? styles.active : styles.inactive, pressed && styles.pressed]}
+      testID={testID}
+    >
+      {active ? (
+        <LinearGradient
+          colors={['#0865FF', '#004FC8']}
+          end={{x: 1, y: 1}}
+          pointerEvents="none"
+          start={{x: 0, y: 0}}
+          style={styles.activeFill}
+          testID={`${testID}-gradient`}
+        />
+      ) : null}
+      <Text
+        maxFontSizeMultiplier={1.2}
+        numberOfLines={1}
+        style={[styles.label, active ? styles.activeText : styles.inactiveText]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 export function JobsCategoryTabs({value, onChange}: JobsCategoryTabsProps) {
   return (
-    <View accessibilityRole="tablist" style={styles.row}>
-      <Tab active={value === 'all'} label="Semua Lowongan" onPress={() => onChange('all')} />
-      <Tab active={value === 'high'} label="Dibutuhkan Segera" onPress={() => onChange('high')} />
+    <View accessibilityRole="tablist" style={styles.row} testID="jobs-category-tabs">
+      <Tab active={value === 'all'} label="Semua Lowongan" onPress={() => onChange('all')} testID="jobs-category-tab-all" />
+      <Tab active={value === 'high'} label="Dibutuhkan Segera" onPress={() => onChange('high')} testID="jobs-category-tab-high" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {flexDirection: 'row', gap: 10},
-  tab: {flex: 1, height: 51, borderRadius: 12, overflow: 'hidden'},
-  activeFill: {flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
-  inactive: {borderWidth: 1.5, borderColor: JOBS_COLORS.blue, alignItems: 'center', justifyContent: 'center', backgroundColor: 'white'},
-  activeText: {fontFamily: JOBS_FONTS.bold, fontSize: 12, color: 'white', textAlign: 'center'},
-  inactiveText: {fontFamily: JOBS_FONTS.semibold, fontSize: 12, color: JOBS_COLORS.navy, textAlign: 'center'},
+  row: {width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: 10},
+  tab: {position: 'relative', flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: 51, borderWidth: 1.5, borderColor: JOBS_COLORS.blue, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
+  active: {backgroundColor: '#0051FD'},
+  inactive: {backgroundColor: 'white'},
+  activeFill: {position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 10.5},
+  label: {zIndex: 1, width: '100%', fontSize: 12, textAlign: 'center'},
+  activeText: {fontFamily: JOBS_FONTS.bold, color: 'white'},
+  inactiveText: {fontFamily: JOBS_FONTS.semibold, color: JOBS_COLORS.navy},
+  pressed: {opacity: 0.78},
 });

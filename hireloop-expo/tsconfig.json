@@ -23,5 +23,10 @@
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
   ],
+  "exclude": [
+    "artifacts",
+    "dist",
+    "node_modules"
+  ],
   "extends": "expo/tsconfig.base"
 }

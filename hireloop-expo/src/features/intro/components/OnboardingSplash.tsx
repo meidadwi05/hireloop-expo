@@ -1,5 +1,5 @@
 import {StatusBar} from 'expo-status-bar';
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {AccessibilityInfo, Animated, Easing, StyleSheet, View, useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
@@ -7,21 +7,32 @@ import {AnimatedLogo} from './AnimatedLogo';
 import {AnimatedProgressLine} from './AnimatedProgressLine';
 import {AnimatedTagline} from './AnimatedTagline';
 
-export const ONBOARDING_SPLASH_DURATION_MS = 3500;
-export const ONBOARDING_SPLASH_LINE_DURATION_MS = ONBOARDING_SPLASH_DURATION_MS;
-export const ONBOARDING_SPLASH_LOGO_DELAY_MS = 200;
-export const ONBOARDING_SPLASH_LOGO_DURATION_MS = 900;
-export const ONBOARDING_SPLASH_TAGLINE_DELAY_MS = 1050;
-export const ONBOARDING_SPLASH_TAGLINE_DURATION_MS = 720;
-export const ONBOARDING_SPLASH_TAGLINE_STAGGER_MS = 220;
+export const ONBOARDING_SPLASH_DURATION_MS = 1800;
+export const ONBOARDING_SPLASH_FINISH_DURATION_MS = 180;
+export const ONBOARDING_SPLASH_MIN_WAIT_MS = ONBOARDING_SPLASH_DURATION_MS - ONBOARDING_SPLASH_FINISH_DURATION_MS;
+export const ONBOARDING_SPLASH_MAX_WAIT_MS = 2500 - ONBOARDING_SPLASH_FINISH_DURATION_MS;
+export const ONBOARDING_SPLASH_LINE_DURATION_MS = ONBOARDING_SPLASH_MIN_WAIT_MS;
+export const ONBOARDING_SPLASH_LOGO_DELAY_MS = 100;
+export const ONBOARDING_SPLASH_LOGO_DURATION_MS = 650;
+export const ONBOARDING_SPLASH_TAGLINE_DELAY_MS = 620;
+export const ONBOARDING_SPLASH_TAGLINE_DURATION_MS = 440;
+export const ONBOARDING_SPLASH_TAGLINE_STAGGER_MS = 130;
 
-export function OnboardingSplash() {
+export function OnboardingSplash({finishing, onFinished}: {finishing: boolean; onFinished: () => void}) {
   const {width} = useWindowDimensions();
   const logoWidth = Math.min(Math.max(width - 64, 230), 360);
   const [logoProgress] = useState(() => new Animated.Value(0));
   const [lineProgress] = useState(() => new Animated.Value(0));
   const [taglineOneProgress] = useState(() => new Animated.Value(0));
   const [taglineTwoProgress] = useState(() => new Animated.Value(0));
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const finishedRef = useRef(false);
+
+  const complete = useCallback(() => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onFinished();
+  }, [onFinished]);
 
   useEffect(() => {
     let active = true;
@@ -30,7 +41,7 @@ export function OnboardingSplash() {
     const lineAnimation = Animated.timing(lineProgress, {
       duration: ONBOARDING_SPLASH_LINE_DURATION_MS,
       easing: Easing.linear,
-      toValue: 1,
+      toValue: 0.9,
       useNativeDriver: true,
     });
 
@@ -38,6 +49,7 @@ export function OnboardingSplash() {
 
     void AccessibilityInfo.isReduceMotionEnabled().then(reduceMotion => {
       if (!active) return;
+      setReduceMotion(reduceMotion);
       if (reduceMotion) {
         logoProgress.setValue(1);
         taglineOneProgress.setValue(1);
@@ -74,6 +86,26 @@ export function OnboardingSplash() {
       revealAnimation?.stop();
     };
   }, [lineProgress, logoProgress, taglineOneProgress, taglineTwoProgress]);
+
+  useEffect(() => {
+    if (!finishing) return;
+    if (reduceMotion) {
+      lineProgress.setValue(1);
+      complete();
+      return;
+    }
+
+    const finishAnimation = Animated.timing(lineProgress, {
+      duration: ONBOARDING_SPLASH_FINISH_DURATION_MS,
+      easing: Easing.out(Easing.cubic),
+      toValue: 1,
+      useNativeDriver: true,
+    });
+    finishAnimation.start(({finished}) => {
+      if (finished) complete();
+    });
+    return () => finishAnimation.stop();
+  }, [complete, finishing, lineProgress, reduceMotion]);
 
   return (
     <View style={styles.animatedScreen}>

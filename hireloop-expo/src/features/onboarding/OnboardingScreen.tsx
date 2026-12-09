@@ -5,6 +5,7 @@ import {ScrollView, StyleSheet, View, useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {useAuth} from '../auth/auth-provider';
+import {useRegistrationOnboardingAssetPreload} from '../intro/hooks/use-intro-assets';
 import {consumePendingJobRoute} from '../jobs/pending-job-route.storage';
 import {clearRegisterContactDraft, loadRegisterContactDraft} from '../auth/register-draft.storage';
 import {goBackOrReplace} from '../../core/navigation/go-back-or-replace';
@@ -80,6 +81,7 @@ function actionErrorMessage(error: unknown): string {
 }
 
 export function OnboardingScreen() {
+  useRegistrationOnboardingAssetPreload();
   const {width} = useWindowDimensions();
   const {user, refreshUser} = useAuth();
   const onboarding = useOnboarding(refreshUser);

@@ -3,6 +3,8 @@ import {LinearGradient} from 'expo-linear-gradient';
 import React from 'react';
 import {Image, Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
+import {INTRO_ASSETS} from '../../intro/intro.assets';
+
 export const ONBOARDING_HERO_COPY = {
   1: {
     title: 'Lengkapi Data Diri',
@@ -37,7 +39,7 @@ export function OnboardingHero({step, onBack}: {step: 1 | 2; onBack: () => void}
   return (
     <View testID="onboarding-hero" style={[styles.hero, {height: heroHeight}]}>
       <Image
-        source={personal ? require('../../../assets/register_onboarding.jpg') : require('../../../assets/onboarding_experience.jpg')}
+        source={personal ? INTRO_ASSETS.registrationPersonal : INTRO_ASSETS.registrationExperience}
         resizeMode="cover"
         style={styles.heroImage}
         accessibilityIgnoresInvertColors

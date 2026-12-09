@@ -229,7 +229,20 @@ describe('dashboard sections', () => {
     expect(screen.getByText(/Lengkapi data dan pengalaman/).props.numberOfLines).toBe(3);
     expect(screen.getByText('75%')).toBeTruthy();
     expect(screen.getByText('Lengkapi sekarang')).toBeTruthy();
+    expect(screen.getByText('Lengkapi sekarang').props.maxFontSizeMultiplier).toBe(1.2);
     expect(screen.getByTestId('profile-completion-illustration').props.source).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('profile-completion-illustration').props.style)).toMatchObject({
+      position: 'absolute',
+      right: 6,
+      bottom: 0,
+      width: 136,
+      height: 170,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-completion-progress').props.style)).toMatchObject({width: '100%', maxWidth: 190});
+    expect(StyleSheet.flatten(screen.getByTestId('profile-completion-button').props.style)).toMatchObject({
+      minHeight: 42,
+      maxWidth: 170,
+    });
     expect(screen.getByTestId('profile-completion-gradient').props.colors).toEqual([
       processColor('#0145C0'),
       processColor('#00205A'),
@@ -238,18 +251,23 @@ describe('dashboard sections', () => {
     expect(onOpenProfile).toHaveBeenCalledTimes(1);
   });
 
-  it('menjaga card kelengkapan profil tetap horizontal dan compact pada Android sempit', () => {
+  it('menjaga card kelengkapan profil responsif dengan ilustrasi menempel di bawah pada Android sempit', () => {
     const screen = render(<ProfileCompletionCard completion={90} containerWidth={320} />);
 
     expect(StyleSheet.flatten(screen.getByTestId('profile-completion-card').props.style)).toMatchObject({
-      flexDirection: 'row',
-      minHeight: 164,
+      position: 'relative',
+      minHeight: 182,
       padding: 14,
     });
     expect(StyleSheet.flatten(screen.getByTestId('profile-completion-illustration').props.style)).toMatchObject({
-      width: 82,
-      height: 104,
+      position: 'absolute',
+      right: 2,
+      bottom: 0,
+      width: 104,
+      height: 130,
     });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-completion-progress').props.style)).toMatchObject({maxWidth: 160});
+    expect(StyleSheet.flatten(screen.getByTestId('profile-completion-button').props.style)).toMatchObject({minHeight: 42, maxWidth: 148});
     expect(screen.getByText('Lengkapi Profilmu').props.numberOfLines).toBe(1);
     expect(screen.getByText(/Lengkapi data dan pengalaman/).props.numberOfLines).toBe(3);
   });

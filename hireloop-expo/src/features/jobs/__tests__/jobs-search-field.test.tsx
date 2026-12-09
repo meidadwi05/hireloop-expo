@@ -30,4 +30,19 @@ describe('JobsSearchField', () => {
     fireEvent.press(screen.getByLabelText('Hapus pencarian'));
     expect(onChangeText).toHaveBeenCalledWith('');
   });
+
+  it('menampilkan placeholder ringkas yang diberikan oleh layar', () => {
+    const screen = render(
+      <JobsSearchField
+        height={52}
+        iconSize={19}
+        iconSlotSize={22}
+        onChangeText={jest.fn()}
+        placeholder="Cari posisi..."
+        value=""
+      />,
+    );
+
+    expect(screen.getByPlaceholderText('Cari posisi...')).toBeTruthy();
+  });
 });

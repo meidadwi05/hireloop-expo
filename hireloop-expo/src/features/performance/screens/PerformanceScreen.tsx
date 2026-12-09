@@ -213,7 +213,7 @@ export function PerformanceScreen() {
         <TextInput
           accessibilityLabel="Cari posisi atau perusahaan"
           onChangeText={setSearch}
-          placeholder="Cari posisi atau perusahaan..."
+          placeholder={containerWidth <= 350 ? 'Cari posisi...' : 'Cari posisi, perusahaan...'}
           placeholderTextColor="#98A2B3"
           returnKeyType="search"
           style={styles.searchInput}
@@ -240,7 +240,7 @@ export function PerformanceScreen() {
             onPress={() => setFilter(value)}
             style={[styles.filter, filter === value && styles.filterActive]}
           >
-            <Text style={[styles.filterText, filter === value && styles.filterTextActive]}>
+            <Text ellipsizeMode="tail" numberOfLines={1} style={[styles.filterText, filter === value && styles.filterTextActive]}>
               {value === 'all' ? 'Semua' : value === 'rated' ? 'Sudah Dinilai' : 'Belum Dinilai'} ({filterCount[value]})
             </Text>
           </Pressable>

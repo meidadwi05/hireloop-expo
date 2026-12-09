@@ -227,7 +227,7 @@ export function ApplicationsScreen() {
         inputStyle={styles.searchInput}
         leftAccessory={<Ionicons name="search-outline" size={22} color={APPLICATION_COLORS.body} />}
         onChangeText={setSearch}
-        placeholder="Cari lowongan atau perusahaan..."
+        placeholder={containerWidth <= 350 ? 'Cari lowongan...' : 'Cari lowongan, perusahaan...'}
         placeholderTextColor="#8794A8"
         returnKeyType="search"
         rightAccessory={search ? (
@@ -242,14 +242,14 @@ export function ApplicationsScreen() {
         <View ref={statusAnchorRef} collapsable={false} style={styles.toolAnchor}>
           <Pressable accessibilityLabel="Filter status lamaran" accessibilityRole="button" onPress={() => openDropdown('status', statusAnchorRef.current)} style={({pressed}) => [styles.toolButton, pressed && styles.toolButtonPressed]}>
             <Ionicons name="options-outline" size={20} color={APPLICATION_COLORS.navy} />
-            <Text numberOfLines={1} style={styles.toolText}>{selectedStatusLabel}</Text>
+            <Text ellipsizeMode="tail" numberOfLines={1} style={styles.toolText}>{selectedStatusLabel}</Text>
             <Ionicons name="chevron-down" size={17} color={APPLICATION_COLORS.navy} />
           </Pressable>
         </View>
         <View ref={sortAnchorRef} collapsable={false} style={styles.toolAnchor}>
           <Pressable accessibilityLabel="Urutkan lamaran" accessibilityRole="button" onPress={() => openDropdown('sort', sortAnchorRef.current)} style={({pressed}) => [styles.toolButton, pressed && styles.toolButtonPressed]}>
             <Ionicons name="calendar-outline" size={19} color={APPLICATION_COLORS.navy} />
-            <Text numberOfLines={1} style={styles.toolText}>{sort === 'newest' ? 'Terbaru' : 'Terlama'}</Text>
+            <Text ellipsizeMode="tail" numberOfLines={1} style={styles.toolText}>{sort === 'newest' ? 'Terbaru' : 'Terlama'}</Text>
             <Ionicons name="chevron-down" size={17} color={APPLICATION_COLORS.navy} />
           </Pressable>
         </View>

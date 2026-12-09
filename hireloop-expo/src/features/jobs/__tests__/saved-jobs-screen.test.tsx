@@ -81,5 +81,6 @@ describe('SavedJobsScreen', () => {
     const screen = render(<SavedJobsScreen />);
 
     expect(screen.getByRole('button', {name: 'Sudah Dilamar', disabled: true})).toBeTruthy();
+    expect(screen.getByPlaceholderText('Cari posisi...')).toBeTruthy();
   });
 });
