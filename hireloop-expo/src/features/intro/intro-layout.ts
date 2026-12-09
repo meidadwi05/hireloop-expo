@@ -40,10 +40,10 @@ export function getIntroLayoutMetrics(width: number, height: number): IntroLayou
   const bodyFontSize = clamp(safeWidth * 0.043, short ? 13 : compact ? 14 : 16, compact ? 17 : 19);
   const bodyLineHeight = Math.round(bodyFontSize * 1.45);
   const headerHeight = short ? 38 : compact ? 42 : 46;
-  const heroCopyGap = short ? 18 : compact ? 28 : 36;
-  const sectionGap = short ? 7 : compact ? 10 : 14;
-  const indicatorGap = short ? 8 : compact ? 12 : 16;
-  const buttonTopGap = short ? 8 : compact ? 12 : 16;
+  const heroCopyGap = short ? 16 : compact ? 20 : 24;
+  const sectionGap = short ? 6 : compact ? 8 : 10;
+  const indicatorGap = short ? 8 : 10;
+  const buttonTopGap = short ? 8 : compact ? 10 : 12;
   const buttonHeight = short ? 48 : compact ? 52 : 56;
   const indicatorDotSize = short ? 7 : 9;
   const contentBottomPadding = short ? 4 : compact ? 6 : 8;

@@ -133,7 +133,10 @@ export function OnboardingSlide({
           />
         </Animated.View>
 
-        <Animated.View style={[styles.cta, {paddingTop: metrics.buttonTopGap}, reveal(10, 0.35)]}>
+        <Animated.View
+          style={[styles.cta, {paddingTop: metrics.buttonTopGap}, reveal(10, 0.35)]}
+          testID="intro-cta"
+        >
           <GradientNextButton
             arrowFontSize={metrics.buttonArrowFontSize}
             fontSize={metrics.buttonFontSize}
@@ -156,5 +159,5 @@ const styles = StyleSheet.create({
   title: {fontFamily: 'PlusJakartaSans_700Bold', textAlign: 'left'},
   body: {fontFamily: 'PlusJakartaSans_400Regular', textAlign: 'left'},
   indicator: {width: '100%'},
-  cta: {marginTop: 'auto', width: '100%'},
+  cta: {width: '100%'},
 });

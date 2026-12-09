@@ -129,6 +129,7 @@ describe('alur onboarding intro', () => {
       expect(slide.getByLabelText('Lewati onboarding')).toBeTruthy();
       expect(slide.getByTestId('intro-hero-image')).toBeTruthy();
       expect(slide.getByTestId('intro-dots')).toBeTruthy();
+      expect(StyleSheet.flatten(slide.getByTestId('intro-cta').props.style).marginTop).toBeUndefined();
       expect(slide.getByText(index === 3 ? 'Mulai Sekarang' : 'Selanjutnya')).toBeTruthy();
     }
 

@@ -17,8 +17,8 @@ describe('responsive metrics onboarding', () => {
     expect(metrics.heroHeight).toBeLessThanOrEqual(440);
     expect(metrics.heroWidth).toBeGreaterThanOrEqual(300);
     expect(metrics.heroWidth).toBeLessThanOrEqual(Math.min(width, 480));
-    expect(metrics.heroCopyGap).toBeGreaterThanOrEqual(18);
-    expect(metrics.heroCopyGap).toBeLessThanOrEqual(36);
+    expect(metrics.heroCopyGap).toBeGreaterThanOrEqual(16);
+    expect(metrics.heroCopyGap).toBeLessThanOrEqual(24);
     expect(metrics.heroTopOffset).toBeGreaterThanOrEqual(0);
     expect(metrics.heroTopOffset).toBeLessThanOrEqual(4);
     expect(metrics.titleFontSize).toBeGreaterThanOrEqual(24);
@@ -27,6 +27,13 @@ describe('responsive metrics onboarding', () => {
     expect(metrics.buttonHeight).toBeGreaterThanOrEqual(48);
     expect(metrics.buttonTopGap).toBeLessThanOrEqual(16);
     expect(metrics.indicatorDotSize).toBeGreaterThanOrEqual(7);
+  });
+
+  it('menjaga copy, indikator, dan tombol tetap rapat pada layar tinggi', () => {
+    const tall = getIntroLayoutMetrics(430, 1024);
+
+    expect(tall.sectionGap).toBeLessThanOrEqual(10);
+    expect(tall.indicatorGap + tall.buttonTopGap).toBeLessThanOrEqual(22);
   });
 
   it('memperkecil hero lebih dahulu pada layar pendek', () => {
