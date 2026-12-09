@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   list: {flex: 1},
   content: {flexGrow: 1, backgroundColor: APPLICATION_COLORS.background},
   controlsSheet: {position: 'relative', zIndex: 2, borderTopLeftRadius: 8, borderTopRightRadius: 8, overflow: 'hidden', backgroundColor: 'white', paddingTop: 21, paddingBottom: 18},
-  searchBox: {height: 52, gap: 10, borderRadius: 12, paddingHorizontal: 14},
+  searchBox: {height: 44, gap: 8, borderRadius: 11, paddingHorizontal: 12},
   searchInput: {flex: 1, minWidth: 0, height: '100%', fontFamily: APPLICATION_FONTS.regular, fontSize: 11.5, color: APPLICATION_COLORS.navy},
   searchPlaceholder: {fontFamily: APPLICATION_FONTS.regular, fontSize: 11.5},
   clearButton: {width: 30, height: 40, alignItems: 'center', justifyContent: 'center'},

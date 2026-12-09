@@ -8,7 +8,7 @@ describe('jobs header responsive icon layout', () => {
       searchIconSize: 19,
       controlIconSize: 18,
       chevronIconSize: 16,
-      searchFieldHeight: 52,
+      searchFieldHeight: 42,
       controlHeight: 50,
     });
   });
@@ -20,7 +20,7 @@ describe('jobs header responsive icon layout', () => {
       searchIconSize: 20,
       controlIconSize: 19,
       chevronIconSize: 17,
-      searchFieldHeight: 54,
+      searchFieldHeight: 42,
       controlHeight: 52,
     });
     expect(getJobsIconLayout(430)).toEqual(getJobsIconLayout(390));
@@ -34,7 +34,7 @@ describe('jobs header responsive icon layout', () => {
       controlIconSize: 21,
       chevronIconSize: 18,
       iconSlotSize: 26,
-      searchFieldHeight: 58,
+      searchFieldHeight: 44,
       controlHeight: 56,
       companyContainerSize: 54,
       companyIconSize: 27,

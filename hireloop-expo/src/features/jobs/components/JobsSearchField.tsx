@@ -56,11 +56,11 @@ export function JobsSearchField({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 15,
-    paddingHorizontal: 17,
+    borderRadius: 12,
+    paddingHorizontal: 13,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 8,
   },
   iconSlot: {alignItems: 'center', justifyContent: 'center', flexShrink: 0},
   input: {
@@ -68,11 +68,11 @@ const styles = StyleSheet.create({
     minWidth: 0,
     paddingVertical: 0,
     fontFamily: JOBS_FONTS.regular,
-    fontSize: 15,
+    fontSize: 13,
     color: JOBS_COLORS.ink,
   },
   placeholder: {
     fontFamily: JOBS_FONTS.regular,
-    fontSize: 15,
+    fontSize: 13,
   },
 });

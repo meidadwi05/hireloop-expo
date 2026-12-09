@@ -83,9 +83,12 @@ describe('SavedJobsScreen', () => {
 
     expect(screen.getByRole('button', {name: 'Sudah Dilamar', disabled: true})).toBeTruthy();
     expect(screen.getByText('Cari posisi, perusahaan, atau lokasi')).toBeTruthy();
-    expect(StyleSheet.flatten(screen.getByTestId('saved-jobs-filter-anchor').props.style)).toMatchObject({
+    const searchStyle = StyleSheet.flatten(screen.getByTestId('jobs-search-frame').props.style);
+    const filterStyle = StyleSheet.flatten(screen.getByTestId('saved-jobs-filter-anchor').props.style);
+
+    expect(filterStyle).toMatchObject({
       alignSelf: 'flex-start',
-      height: 42,
+      height: searchStyle.height,
       marginLeft: 'auto',
       width: 72,
     });

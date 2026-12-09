@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   viewport: {alignItems: 'center', backgroundColor: '#EAF0F8', flex: 1},
   page: {backgroundColor: C.background, flex: 1, maxWidth: 560},
   listContent: {gap: 12, paddingBottom: 40},
-  searchBox: {alignItems: 'center', backgroundColor: '#FFF', borderColor: C.border, borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 8, minHeight: 44, marginTop: 18, paddingHorizontal: 14},
+  searchBox: {alignItems: 'center', backgroundColor: '#FFF', borderColor: C.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, height: 44, marginTop: 18, paddingHorizontal: 12},
   searchInput: {color: C.ink, flex: 1, fontFamily: F.regular, fontSize: 12, paddingVertical: 10},
   searchInputSlot: {alignSelf: 'stretch', flex: 1, justifyContent: 'center', minWidth: 0},
   searchPlaceholderLayer: {bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0},

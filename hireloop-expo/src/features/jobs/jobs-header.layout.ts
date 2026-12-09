@@ -42,7 +42,7 @@ export function getJobsIconLayout(containerWidth: number): JobsIconLayout {
     controlIconSize: responsiveValue(width, 18, 19, 21),
     chevronIconSize: responsiveValue(width, 16, 17, 18),
     iconSlotSize: responsiveValue(width, 22, 24, 26),
-    searchFieldHeight: responsiveValue(width, 52, 54, 58),
+    searchFieldHeight: responsiveValue(width, 42, 42, 44),
     controlHeight: responsiveValue(width, 50, 52, 56),
     companyContainerSize: responsiveValue(width, 44, 48, 54),
     companyIconSize: responsiveValue(width, 22, 24, 27),
