@@ -6,18 +6,14 @@ import {PlusJakartaSans_800ExtraBold} from '@expo-google-fonts/plus-jakarta-sans
 import {QueryClientProvider} from '@tanstack/react-query';
 import {useFonts} from 'expo-font';
 import {Stack} from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import {StatusBar} from 'expo-status-bar';
-import React, {useEffect} from 'react';
+import React from 'react';
 import {StyleSheet, View} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 
 import {queryClient} from '../core/query/query-client';
 import {AuthProvider} from '../features/auth/auth-provider';
-import {FullScreenLoader} from '../shared/components/FullScreenLoader';
 import {ActionFeedbackProvider} from '../shared/components/ActionFeedbackProvider';
-
-void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -28,11 +24,7 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) void SplashScreen.hideAsync();
-  }, [fontError, fontsLoaded]);
-
-  if (!fontsLoaded && !fontError) return <FullScreenLoader />;
+  if (!fontsLoaded && !fontError) return <View style={styles.bootstrap} />;
 
   return (
     <SafeAreaProvider>
@@ -53,6 +45,7 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  bootstrap: {flex: 1, backgroundColor: '#050D49'},
   desktop: {flex: 1, backgroundColor: '#EAF0F9', alignItems: 'center'},
   app: {flex: 1, width: '100%', maxWidth: 440, overflow: 'hidden', backgroundColor: '#F7F8FC'},
 });

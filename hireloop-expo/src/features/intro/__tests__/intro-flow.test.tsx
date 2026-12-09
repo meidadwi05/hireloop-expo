@@ -19,6 +19,14 @@ import {
 
 jest.mock('expo-router', () => ({router: {replace: jest.fn()}}));
 jest.mock('expo-status-bar', () => ({StatusBar: jest.fn(() => null)}));
+jest.mock('react-native-safe-area-context', () => {
+  const {View} = jest.requireActual('react-native');
+
+  return {
+    SafeAreaView: View,
+    useSafeAreaInsets: () => ({bottom: 16, left: 0, right: 0, top: 24}),
+  };
+});
 
 const mockedRouter = router as jest.Mocked<typeof router>;
 const mockedStatusBar = StatusBar as unknown as jest.Mock;
@@ -134,6 +142,21 @@ describe('alur onboarding intro', () => {
     }
 
     expect(screen.queryByTestId('intro-footer-controls')).toBeNull();
+  });
+
+  it('mengunci scroll vertikal saat konten muat dan mengaktifkannya hanya saat overflow', async () => {
+    const screen = render(<WelcomeRoute />);
+    await finishSplash();
+
+    const verticalScroll = activeSlide(screen, 0).getByTestId('intro-vertical-scroll');
+    expect(verticalScroll.props.scrollEnabled).toBe(false);
+
+    fireEvent(verticalScroll, 'layout', {nativeEvent: {layout: {height: 700}}});
+    fireEvent(verticalScroll, 'contentSizeChange', 320, 680);
+    expect(verticalScroll.props.scrollEnabled).toBe(false);
+
+    fireEvent(verticalScroll, 'contentSizeChange', 320, 720);
+    expect(activeSlide(screen, 0).getByTestId('intro-vertical-scroll').props.scrollEnabled).toBe(true);
   });
 
   it('menjaga label CTA tepat di tengah', async () => {

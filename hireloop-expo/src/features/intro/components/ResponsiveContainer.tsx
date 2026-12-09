@@ -1,5 +1,5 @@
-import React, {type ReactNode} from 'react';
-import {ScrollView, StyleSheet} from 'react-native';
+import React, {type ReactNode, useCallback, useState} from 'react';
+import {type LayoutChangeEvent, ScrollView, StyleSheet} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import type {IntroSlide} from '../intro.types';
@@ -12,6 +12,19 @@ type ResponsiveContainerProps = {
 };
 
 export function ResponsiveContainer({children, pageWidth, theme, testID}: ResponsiveContainerProps) {
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const scrollEnabled = viewportHeight > 0 && contentHeight > viewportHeight + 1;
+
+  const handleLayout = useCallback((event: LayoutChangeEvent) => {
+    const nextHeight = event.nativeEvent.layout.height;
+    setViewportHeight(current => Math.abs(current - nextHeight) < 1 ? current : nextHeight);
+  }, []);
+
+  const handleContentSizeChange = useCallback((_width: number, nextHeight: number) => {
+    setContentHeight(current => Math.abs(current - nextHeight) < 1 ? current : nextHeight);
+  }, []);
+
   return (
     <SafeAreaView
       edges={['top', 'right', 'bottom', 'left']}
@@ -23,7 +36,10 @@ export function ResponsiveContainer({children, pageWidth, theme, testID}: Respon
         bounces={false}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
-        nestedScrollEnabled
+        nestedScrollEnabled={scrollEnabled}
+        onContentSizeChange={handleContentSizeChange}
+        onLayout={handleLayout}
+        scrollEnabled={scrollEnabled}
         showsVerticalScrollIndicator={false}
         testID="intro-vertical-scroll"
       >

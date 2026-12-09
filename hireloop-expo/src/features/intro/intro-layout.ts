@@ -27,6 +27,10 @@ function clamp(value: number, minimum: number, maximum: number) {
   return Math.min(Math.max(value, minimum), maximum);
 }
 
+export function getIntroUsableHeight(windowHeight: number, topInset: number, bottomInset: number) {
+  return Math.max(windowHeight - Math.max(topInset, 0) - Math.max(bottomInset, 0), 480);
+}
+
 export function getIntroLayoutMetrics(width: number, height: number): IntroLayoutMetrics {
   const safeWidth = Math.max(width, 280);
   const safeHeight = Math.max(height, 480);
@@ -43,16 +47,14 @@ export function getIntroLayoutMetrics(width: number, height: number): IntroLayou
   const heroCopyGap = short ? 16 : compact ? 20 : 24;
   const sectionGap = short ? 6 : compact ? 8 : 10;
   const indicatorGap = short ? 8 : 10;
-  const buttonTopGap = short ? 8 : compact ? 10 : 12;
+  const buttonTopGap = short ? 20 : compact ? 24 : 28;
   const buttonHeight = short ? 48 : compact ? 52 : 56;
   const indicatorDotSize = short ? 7 : 9;
   const contentBottomPadding = short ? 4 : compact ? 6 : 8;
-  // Sisakan ruang konservatif untuk safe area atas/bawah agar seluruh copy dan CTA
-  // tetap muat. Jika font aksesibilitas membuat konten lebih tinggi, container
-  // vertikal tetap dapat di-scroll tanpa menabrakkan komponen.
-  const safeAreaReserve = short ? 42 : compact ? 52 : 64;
-  const fixedContentHeight = safeAreaReserve
-    + headerHeight
+  // Tinggi yang diterima fungsi ini sudah dikurangi safe-area inset. Anggarkan
+  // seluruh elemen selain hero agar slide normal tepat muat di viewport.
+  const fixedContentHeight = headerHeight
+    + (short ? 0 : compact ? 2 : 4)
     + (titleLineHeight * 2)
     + (bodyLineHeight * 3)
     + heroCopyGap
@@ -67,7 +69,7 @@ export function getIntroLayoutMetrics(width: number, height: number): IntroLayou
   const heroTargetHeight = heroWidth * (short ? 0.92 : compact ? 1.02 : 1.08);
   const heroHeight = Math.min(
     heroTargetHeight,
-    heroBudget + 56,
+    heroBudget,
     440,
   );
 

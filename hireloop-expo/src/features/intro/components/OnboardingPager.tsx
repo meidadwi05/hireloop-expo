@@ -10,8 +10,9 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
-import {getIntroLayoutMetrics} from '../intro-layout';
+import {getIntroLayoutMetrics, getIntroUsableHeight} from '../intro-layout';
 import {clampIntroIndex, getIntroIndexFromOffset} from '../intro-pager';
 import type {IntroSlide} from '../intro.types';
 import {DynamicStatusBar} from './DynamicStatusBar';
@@ -24,6 +25,7 @@ type OnboardingPagerProps = {
 
 export function OnboardingPager({onFinish, slides}: OnboardingPagerProps) {
   const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [activeIndex, setActiveIndex] = useState(0);
   const [pageWidth, setPageWidth] = useState(window.width);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -31,7 +33,8 @@ export function OnboardingPager({onFinish, slides}: OnboardingPagerProps) {
   const scrollRef = useRef<ScrollView>(null);
   const activeIndexRef = useRef(0);
   const resizePendingRef = useRef(false);
-  const metrics = getIntroLayoutMetrics(pageWidth, window.height);
+  const usableHeight = getIntroUsableHeight(window.height, insets.top, insets.bottom);
+  const metrics = getIntroLayoutMetrics(pageWidth, usableHeight);
   const activeSlide = slides[activeIndex] ?? slides[0];
 
   const commitIndex = useCallback((nextIndex: number) => {

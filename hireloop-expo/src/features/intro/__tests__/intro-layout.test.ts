@@ -1,4 +1,4 @@
-import {getIntroLayoutMetrics} from '../intro-layout';
+import {getIntroLayoutMetrics, getIntroUsableHeight} from '../intro-layout';
 
 describe('responsive metrics onboarding', () => {
   it.each([
@@ -25,7 +25,8 @@ describe('responsive metrics onboarding', () => {
     expect(metrics.titleFontSize).toBeLessThanOrEqual(36);
     expect(metrics.bodyFontSize).toBeGreaterThanOrEqual(13);
     expect(metrics.buttonHeight).toBeGreaterThanOrEqual(48);
-    expect(metrics.buttonTopGap).toBeLessThanOrEqual(16);
+    expect(metrics.buttonTopGap).toBeGreaterThanOrEqual(20);
+    expect(metrics.buttonTopGap).toBeLessThanOrEqual(28);
     expect(metrics.indicatorDotSize).toBeGreaterThanOrEqual(7);
   });
 
@@ -33,7 +34,8 @@ describe('responsive metrics onboarding', () => {
     const tall = getIntroLayoutMetrics(430, 1024);
 
     expect(tall.sectionGap).toBeLessThanOrEqual(10);
-    expect(tall.indicatorGap + tall.buttonTopGap).toBeLessThanOrEqual(22);
+    expect(tall.buttonTopGap).toBe(28);
+    expect(tall.indicatorGap + tall.buttonTopGap).toBeLessThanOrEqual(38);
   });
 
   it('memperkecil hero lebih dahulu pada layar pendek', () => {
@@ -45,6 +47,11 @@ describe('responsive metrics onboarding', () => {
     expect(short.heroTopOffset).toBeLessThan(tall.heroTopOffset);
     expect(short.titleFontSize).toBeGreaterThanOrEqual(24);
     expect(short.buttonHeight).toBeLessThan(tall.buttonHeight);
+  });
+
+  it('mengurangi tinggi viewport dengan safe area perangkat', () => {
+    expect(getIntroUsableHeight(844, 44, 34)).toBe(766);
+    expect(getIntroUsableHeight(500, 44, 34)).toBe(480);
   });
 
   it('membatasi lebar konten pada tablet tanpa membesarkan ilustrasi berlebihan', () => {
