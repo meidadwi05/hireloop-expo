@@ -911,10 +911,10 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
 
 const cardShadow = {
   shadowColor: '#152C5B',
-  shadowOffset: {width: 0, height: 5},
-  shadowOpacity: 0.12,
-  shadowRadius: 10,
-  elevation: 4,
+  shadowOffset: {width: 0, height: 3},
+  shadowOpacity: 0.06,
+  shadowRadius: 8,
+  elevation: 2,
 };
 
 const shortcutShadow = {

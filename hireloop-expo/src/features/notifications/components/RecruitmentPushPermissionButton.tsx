@@ -14,11 +14,11 @@ export function RecruitmentPushPermissionButton() {
     getRecruitmentPushStatus,
     getRecruitmentPushStatus,
   );
-  if (status === 'unsupported') return null;
-  if (status === 'checking' || status === 'registering' || status === 'registered') {
+  if (status === 'unsupported' || status === 'registered') return null;
+  if (status === 'checking' || status === 'registering') {
     return (
       <Text accessibilityLiveRegion="polite" style={styles.status}>
-        {status === 'registered' ? 'Notifikasi rekrutmen aktif' : 'Memeriksa notifikasi rekrutmen…'}
+        Memeriksa notifikasi rekrutmen…
       </Text>
     );
   }

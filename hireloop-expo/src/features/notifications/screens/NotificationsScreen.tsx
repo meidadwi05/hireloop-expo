@@ -256,10 +256,10 @@ export function NotificationsScreen() {
 
 const cardShadow = {
   shadowColor: '#193A70',
-  shadowOffset: {width: 0, height: 3},
-  shadowOpacity: 0.08,
-  shadowRadius: 8,
-  elevation: 2,
+  shadowOffset: {width: 0, height: 2},
+  shadowOpacity: 0.05,
+  shadowRadius: 7,
+  elevation: 1,
 };
 
 const styles = StyleSheet.create({

@@ -106,10 +106,10 @@ export function RecommendationSkeleton({cardWidth, compact}: {cardWidth: number;
 
 const cardShadow = {
   shadowColor: '#152C5B',
-  shadowOffset: {width: 0, height: 5},
-  shadowOpacity: 0.08,
-  shadowRadius: 9,
-  elevation: 3,
+  shadowOffset: {width: 0, height: 3},
+  shadowOpacity: 0.06,
+  shadowRadius: 8,
+  elevation: 2,
 };
 
 const styles = StyleSheet.create({

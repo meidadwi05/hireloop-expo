@@ -24,6 +24,17 @@ function text(...values: unknown[]): string {
   return typeof found === 'string' ? found.trim() : '';
 }
 
+function mediaUrl(...values: unknown[]): string | null {
+  const value = text(...values);
+  if (!value) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+
+  const serverUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/api\/?$/, '');
+  const path = value.replace(/^\//, '');
+  const publicPath = path.startsWith('storage/') ? path : `storage/${path}`;
+  return serverUrl ? `${serverUrl}/${publicPath}` : value;
+}
+
 function number(value: unknown, fallback = 0): number {
   const parsed = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
@@ -192,7 +203,7 @@ export function mapCandidateProfile(payload: unknown): CandidateProfile {
     phone: text(seeker.phone),
     selfDescription: text(seeker.self_description),
     experienceYears: number(seeker.experience_years),
-    avatarUrl: text(seeker.avatar_url) || null,
+    avatarUrl: mediaUrl(seeker.avatar_url, user.avatar_url, user.google_avatar, seeker.avatar_path),
     coverUrl: text(seeker.cover_url) || null,
     completion: rawCompletion === null || rawCompletion === undefined || rawCompletion === '' ? null : Math.max(0, Math.min(100, number(rawCompletion))),
     workPeriodStatus: normalizeAvailability(seeker.work_period_status) || enumValue(seeker.work_period_status, workStatuses, 'available'),

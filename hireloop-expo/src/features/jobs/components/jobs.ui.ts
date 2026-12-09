@@ -25,8 +25,8 @@ export const JOBS_COLORS = {
 
 export const jobsCardShadow = {
   shadowColor: '#17376C',
-  shadowOffset: {width: 0, height: 5},
-  shadowOpacity: 0.09,
-  shadowRadius: 12,
-  elevation: 4,
+  shadowOffset: {width: 0, height: 3},
+  shadowOpacity: 0.05,
+  shadowRadius: 8,
+  elevation: 2,
 };

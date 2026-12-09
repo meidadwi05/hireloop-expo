@@ -66,6 +66,18 @@ describe('profile mapper', () => {
     expect(mapCandidateProfile({data: {job_seeker: {birth_date: '31/02/2001'}}}).birthDate).toBeNull();
   });
 
+  it('uses the available user avatar when the regular job seeker avatar is empty', () => {
+    const googleAvatar = 'https://lh3.googleusercontent.com/avatar.jpg';
+    const profile = mapCandidateProfile({
+      data: {
+        user: {google_avatar: googleAvatar},
+        job_seeker: {avatar_url: null},
+      },
+    });
+
+    expect(profile.avatarUrl).toBe(googleAvatar);
+  });
+
   it('normalizes saved education dates for the edit fields and keeps ongoing education open-ended', () => {
     const profile = mapCandidateProfile({data: {job_seeker: {educations: [
       {id: 1, education_level: 'SMA/SMK', start_date: '15/07/2021', end_date: '20/06/2024'},

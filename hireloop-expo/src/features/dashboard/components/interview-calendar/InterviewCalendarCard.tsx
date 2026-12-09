@@ -229,10 +229,10 @@ export function InterviewCalendarCard({
 
 const shadow = {
   shadowColor: '#17376D',
-  shadowOffset: {width: 0, height: 4},
-  shadowOpacity: 0.09,
-  shadowRadius: 10,
-  elevation: 3,
+  shadowOffset: {width: 0, height: 3},
+  shadowOpacity: 0.06,
+  shadowRadius: 8,
+  elevation: 2,
 };
 
 const styles = StyleSheet.create({

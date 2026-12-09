@@ -26,10 +26,10 @@ export const APPLICATION_COLORS = {
 
 export const applicationShadow = {
   shadowColor: '#17376C',
-  shadowOffset: {width: 0, height: 4},
-  shadowOpacity: 0.08,
-  shadowRadius: 10,
-  elevation: 3,
+  shadowOffset: {width: 0, height: 3},
+  shadowOpacity: 0.05,
+  shadowRadius: 8,
+  elevation: 2,
 };
 
 export function applicationStatePresentation(state: ApplicationUiState, currentStage: string) {

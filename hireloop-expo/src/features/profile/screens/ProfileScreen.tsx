@@ -51,12 +51,14 @@ export function ProfileScreen() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [avatarSourceOpen, setAvatarSourceOpen] = useState(false);
   const [avatarError, setAvatarError] = useState('');
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [about, setAbout] = useState('');
   const [cvDownloading, setCvDownloading] = useState(false);
   const [cvError, setCvError] = useState('');
   const updateDescription = useProfileMutation(profileApi.updateDescription);
   const uploadAvatar = useProfileMutation(profileApi.uploadAvatar);
   const data = profile.data;
+  const visibleAvatarUrl = data?.avatarUrl && failedAvatarUrl !== data.avatarUrl ? data.avatarUrl : null;
   const completion = useMemo(() => data ? calculateProfileCompletion(data) : 0, [data]);
   const aboutChanged = hasFormChanges(data?.selfDescription ?? '', about);
 
@@ -163,8 +165,13 @@ export function ProfileScreen() {
         <ProfilePage refreshControl={undefined}>
           <ProfileCard style={styles.summaryCard}>
             <View style={styles.avatarWrap}>
-              {data.avatarUrl ? (
-                <Image source={{uri: data.avatarUrl}} style={styles.avatar} />
+              {visibleAvatarUrl ? (
+                <Image
+                  accessibilityIgnoresInvertColors
+                  onError={() => setFailedAvatarUrl(visibleAvatarUrl)}
+                  source={{uri: visibleAvatarUrl}}
+                  style={styles.avatar}
+                />
               ) : (
                 <View style={[styles.avatar, styles.avatarFallback]}><Text style={styles.avatarInitials}>{initials(data.fullName)}</Text></View>
               )}

@@ -5,7 +5,13 @@ import {StyleSheet} from 'react-native';
 import {JobsCategoryTabs} from '../components/JobsCategoryTabs';
 import type {CandidateJobQuery} from '../jobs.types';
 
-jest.mock('expo-linear-gradient', () => ({LinearGradient: () => null}));
+jest.mock('expo-linear-gradient', () => ({
+  LinearGradient: ({children, testID}: {children: React.ReactNode; testID?: string}) => {
+    const react = jest.requireActual('react') as typeof React;
+    const {View: MockView} = jest.requireActual('react-native') as typeof import('react-native');
+    return react.createElement(MockView, {testID}, children);
+  },
+}));
 
 type Priority = NonNullable<CandidateJobQuery['priority']>;
 
@@ -31,11 +37,15 @@ describe('JobsCategoryTabs', () => {
 
     expect(allTab().props.accessibilityState).toEqual({selected: true});
     expect(highTab().props.accessibilityState).toEqual({selected: false});
+    expect(screen.getByText('Semua Lowongan')).toBeTruthy();
+    expect(screen.getByText('Dibutuhkan Segera')).toBeTruthy();
 
     fireEvent.press(highTab());
 
     expect(allTab()).toBeTruthy();
     expect(highTab()).toBeTruthy();
+    expect(screen.getByText('Semua Lowongan')).toBeTruthy();
+    expect(screen.getByText('Dibutuhkan Segera')).toBeTruthy();
     expect(allTab().props.accessibilityState).toEqual({selected: false});
     expect(highTab().props.accessibilityState).toEqual({selected: true});
 

@@ -9,6 +9,17 @@ type Priority = NonNullable<CandidateJobQuery['priority']>;
 type JobsCategoryTabsProps = {value: Priority; onChange: (value: Priority) => void};
 
 function Tab({active, label, onPress, testID}: {active: boolean; label: string; onPress: () => void; testID: string}) {
+  const labelNode = (
+    <Text
+      ellipsizeMode="tail"
+      maxFontSizeMultiplier={1.2}
+      numberOfLines={1}
+      style={[styles.label, active ? styles.activeText : styles.inactiveText]}
+    >
+      {label}
+    </Text>
+  );
+
   return (
     <Pressable
       accessibilityLabel={label}
@@ -22,19 +33,15 @@ function Tab({active, label, onPress, testID}: {active: boolean; label: string; 
         <LinearGradient
           colors={['#0865FF', '#004FC8']}
           end={{x: 1, y: 1}}
-          pointerEvents="none"
           start={{x: 0, y: 0}}
-          style={styles.activeFill}
+          style={styles.tabContent}
           testID={`${testID}-gradient`}
-        />
-      ) : null}
-      <Text
-        maxFontSizeMultiplier={1.2}
-        numberOfLines={1}
-        style={[styles.label, active ? styles.activeText : styles.inactiveText]}
-      >
-        {label}
-      </Text>
+        >
+          {labelNode}
+        </LinearGradient>
+      ) : (
+        <View style={styles.tabContent}>{labelNode}</View>
+      )}
     </Pressable>
   );
 }
@@ -50,11 +57,11 @@ export function JobsCategoryTabs({value, onChange}: JobsCategoryTabsProps) {
 
 const styles = StyleSheet.create({
   row: {width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: 10},
-  tab: {position: 'relative', flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: 51, borderWidth: 1.5, borderColor: JOBS_COLORS.blue, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
+  tab: {flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: 51, borderWidth: 1.5, borderColor: JOBS_COLORS.blue, borderRadius: 12, overflow: 'hidden'},
   active: {backgroundColor: '#0051FD'},
   inactive: {backgroundColor: 'white'},
-  activeFill: {position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: 10.5},
-  label: {zIndex: 1, width: '100%', fontSize: 12, textAlign: 'center'},
+  tabContent: {flex: 1, width: '100%', minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8},
+  label: {width: '100%', fontSize: 12, textAlign: 'center'},
   activeText: {fontFamily: JOBS_FONTS.bold, color: 'white'},
   inactiveText: {fontFamily: JOBS_FONTS.semibold, color: JOBS_COLORS.navy},
   pressed: {opacity: 0.78},
