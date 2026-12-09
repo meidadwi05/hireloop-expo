@@ -210,15 +210,24 @@ export function PerformanceScreen() {
     <View style={{paddingHorizontal: pagePadding}}>
       <View style={styles.searchBox}>
         <Ionicons name="search-outline" color="#8794A8" size={17} />
-        <TextInput
-          accessibilityLabel="Cari posisi atau perusahaan"
-          onChangeText={setSearch}
-          placeholder={containerWidth <= 350 ? 'Cari posisi...' : 'Cari posisi, perusahaan...'}
-          placeholderTextColor="#98A2B3"
-          returnKeyType="search"
-          style={styles.searchInput}
-          value={search}
-        />
+        <View style={styles.searchInputSlot}>
+          {!search ? (
+            <View pointerEvents="none" style={styles.searchPlaceholderLayer}>
+              <Text ellipsizeMode="tail" maxFontSizeMultiplier={1.5} numberOfLines={1} style={styles.searchPlaceholder}>
+                Cari posisi atau perusahaan
+              </Text>
+            </View>
+          ) : null}
+          <TextInput
+            accessibilityLabel="Cari posisi atau perusahaan"
+            maxFontSizeMultiplier={1.5}
+            onChangeText={setSearch}
+            placeholder=""
+            returnKeyType="search"
+            style={styles.searchInput}
+            value={search}
+          />
+        </View>
         {search ? (
           <Pressable accessibilityLabel="Hapus pencarian" hitSlop={8} onPress={() => setSearch('')}>
             <Ionicons name="close-circle" color="#98A2B3" size={17} />
@@ -303,6 +312,9 @@ const styles = StyleSheet.create({
   listContent: {gap: 12, paddingBottom: 40},
   searchBox: {alignItems: 'center', backgroundColor: '#FFF', borderColor: C.border, borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 8, minHeight: 44, marginTop: 18, paddingHorizontal: 14},
   searchInput: {color: C.ink, flex: 1, fontFamily: F.regular, fontSize: 12, paddingVertical: 10},
+  searchInputSlot: {alignSelf: 'stretch', flex: 1, justifyContent: 'center', minWidth: 0},
+  searchPlaceholderLayer: {bottom: 0, justifyContent: 'center', left: 0, position: 'absolute', right: 0, top: 0},
+  searchPlaceholder: {color: '#98A2B3', fontFamily: F.regular, fontSize: 12},
   metrics: {flexDirection: 'row', gap: 8, marginTop: 16},
   metricCard: {alignItems: 'flex-start', backgroundColor: '#FFF', borderColor: C.border, borderRadius: 16, borderWidth: 1, elevation: 1, flex: 1, minHeight: 126, paddingHorizontal: 12, paddingVertical: 14, shadowColor: '#183B6B', shadowOffset: {height: 3, width: 0}, shadowOpacity: 0.04, shadowRadius: 8},
   metricIcon: {alignItems: 'center', borderRadius: 9, height: 28, justifyContent: 'center', width: 28},

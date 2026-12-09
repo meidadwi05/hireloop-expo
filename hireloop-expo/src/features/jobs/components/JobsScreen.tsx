@@ -77,7 +77,6 @@ export function JobsScreen() {
           iconSlotSize={iconLayout.iconSlotSize}
           height={iconLayout.searchFieldHeight}
           onChangeText={jobs.setSearch}
-          placeholder={containerWidth <= 350 ? 'Cari lowongan...' : 'Cari posisi, perusahaan...'}
         />
         <JobsCategoryTabs value={priority} onChange={setPriority} />
       </View>

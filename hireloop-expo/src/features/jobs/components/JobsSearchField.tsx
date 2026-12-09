@@ -20,7 +20,7 @@ export function JobsSearchField({
   iconSize,
   iconSlotSize,
   onChangeText,
-  placeholder = 'Cari posisi, perusahaan...',
+  placeholder = 'Cari posisi, perusahaan, atau lokasi',
 }: JobsSearchFieldProps) {
   return (
     <FormTextInput
@@ -28,6 +28,7 @@ export function JobsSearchField({
       autoCapitalize="none"
       autoCorrect={false}
       containerStyle={[styles.container, {height, minHeight: height}]}
+      ellipsizePlaceholder
       fieldTestID="jobs-search-frame"
       inputStyle={styles.input}
       leftAccessory={<View style={[styles.iconSlot, {width: iconSlotSize}]}>
@@ -35,6 +36,7 @@ export function JobsSearchField({
       </View>}
       onChangeText={onChangeText}
       placeholder={placeholder}
+      placeholderStyle={styles.placeholder}
       placeholderTextColor="#8F9AB0"
       returnKeyType="search"
       rightAccessory={value ? (
@@ -68,5 +70,9 @@ const styles = StyleSheet.create({
     fontFamily: JOBS_FONTS.regular,
     fontSize: 15,
     color: JOBS_COLORS.ink,
+  },
+  placeholder: {
+    fontFamily: JOBS_FONTS.regular,
+    fontSize: 15,
   },
 });

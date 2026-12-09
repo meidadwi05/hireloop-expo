@@ -138,14 +138,14 @@ export function SavedJobsScreen() {
               iconSize={iconLayout.searchIconSize}
               iconSlotSize={iconLayout.iconSlotSize}
               onChangeText={setSearch}
-              placeholder="Cari posisi..."
               value={search}
             />
           </View>
           <View
             ref={sortAnchorRef}
             collapsable={false}
-            style={[styles.sortAnchor, {width: containerWidth <= 350 ? 82 : 88}]}
+            style={[styles.sortAnchor, {width: containerWidth <= 350 ? 68 : 72}]}
+            testID="saved-jobs-filter-anchor"
           >
             <Pressable
               accessibilityLabel="Filter urutan lowongan disimpan"
@@ -153,8 +153,8 @@ export function SavedJobsScreen() {
               onPress={() => openSortDropdown(sortAnchorRef.current)}
               style={({pressed}) => [styles.filterControl, styles.sortControl, pressed && styles.controlPressed]}
             >
-              <Ionicons name="options-outline" size={17} color="#49607F" />
-              <Text ellipsizeMode="tail" numberOfLines={1} style={styles.filterControlText}>Filter</Text>
+              <Ionicons name="options-outline" size={16} color="#49607F" />
+              <Text ellipsizeMode="tail" maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.filterControlText}>Filter</Text>
               {sort === 'oldest' ? <View style={styles.filterDot} /> : null}
             </Pressable>
           </View>
@@ -266,13 +266,13 @@ const styles = StyleSheet.create({
   list: {flex: 1},
   content: {flexGrow: 1},
   controlsSheet: {position: 'relative', zIndex: 2, backgroundColor: JOBS_COLORS.background, paddingTop: 14, paddingBottom: 14, gap: 12},
-  filterRow: {width: '100%', minHeight: 52, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'flex-end', gap: 8},
+  filterRow: {width: '100%', minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8},
   searchAnchor: {flex: 1, minWidth: 0},
-  sortAnchor: {flexShrink: 0, marginLeft: 'auto'},
-  filterControl: {minHeight: 52, flex: 1, borderRadius: 14, borderWidth: 1, borderColor: '#D5DDE9', backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9},
+  sortAnchor: {height: 42, flexShrink: 0, marginLeft: 'auto'},
+  filterControl: {height: '100%', borderRadius: 12, borderWidth: 1, borderColor: '#D5DDE9', backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7},
   sortControl: {justifyContent: 'center'},
-  filterControlText: {flex: 1, minWidth: 0, fontFamily: JOBS_FONTS.semibold, fontSize: 10.5, color: '#283A5C'},
-  filterDot: {position: 'absolute', right: 8, top: 7, width: 6, height: 6, borderRadius: 3, backgroundColor: JOBS_COLORS.blue},
+  filterControlText: {flex: 1, minWidth: 0, fontFamily: JOBS_FONTS.semibold, fontSize: 10, color: '#283A5C'},
+  filterDot: {position: 'absolute', right: 6, top: 6, width: 5, height: 5, borderRadius: 3, backgroundColor: JOBS_COLORS.blue},
   controlPressed: {opacity: 0.72},
   statusTabs: {alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 7},
   statusPill: {minWidth: 78, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: '#D5DDE9', backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12},

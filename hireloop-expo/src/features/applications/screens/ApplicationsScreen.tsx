@@ -224,10 +224,12 @@ export function ApplicationsScreen() {
       <FormTextInput
         accessibilityLabel="Cari lowongan atau perusahaan"
         containerStyle={styles.searchBox}
+        ellipsizePlaceholder
         inputStyle={styles.searchInput}
         leftAccessory={<Ionicons name="search-outline" size={22} color={APPLICATION_COLORS.body} />}
         onChangeText={setSearch}
-        placeholder={containerWidth <= 350 ? 'Cari lowongan...' : 'Cari lowongan, perusahaan...'}
+        placeholder="Cari lowongan atau perusahaan"
+        placeholderStyle={styles.searchPlaceholder}
         placeholderTextColor="#8794A8"
         returnKeyType="search"
         rightAccessory={search ? (
@@ -347,6 +349,7 @@ const styles = StyleSheet.create({
   controlsSheet: {position: 'relative', zIndex: 2, borderTopLeftRadius: 8, borderTopRightRadius: 8, overflow: 'hidden', backgroundColor: 'white', paddingTop: 21, paddingBottom: 18},
   searchBox: {height: 52, gap: 10, borderRadius: 12, paddingHorizontal: 14},
   searchInput: {flex: 1, minWidth: 0, height: '100%', fontFamily: APPLICATION_FONTS.regular, fontSize: 11.5, color: APPLICATION_COLORS.navy},
+  searchPlaceholder: {fontFamily: APPLICATION_FONTS.regular, fontSize: 11.5},
   clearButton: {width: 30, height: 40, alignItems: 'center', justifyContent: 'center'},
   toolbar: {flexDirection: 'row', gap: 10, marginTop: 12},
   toolAnchor: {flex: 1, minWidth: 0},

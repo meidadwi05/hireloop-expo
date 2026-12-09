@@ -1,5 +1,6 @@
 import {render} from '@testing-library/react-native';
 import React from 'react';
+import {StyleSheet} from 'react-native';
 
 import {useCandidateApplyAccess} from '../../auth/hooks/use-candidate-apply-access';
 import {SavedJobsScreen} from '../components/SavedJobsScreen';
@@ -81,6 +82,10 @@ describe('SavedJobsScreen', () => {
     const screen = render(<SavedJobsScreen />);
 
     expect(screen.getByRole('button', {name: 'Sudah Dilamar', disabled: true})).toBeTruthy();
-    expect(screen.getByPlaceholderText('Cari posisi...')).toBeTruthy();
+    expect(screen.getByText('Cari posisi, perusahaan, atau lokasi')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('saved-jobs-filter-anchor').props.style)).toMatchObject({
+      height: 42,
+      width: 72,
+    });
   });
 });

@@ -43,6 +43,6 @@ describe('JobsSearchField', () => {
       />,
     );
 
-    expect(screen.getByPlaceholderText('Cari posisi...')).toBeTruthy();
+    expect(screen.getByText('Cari posisi...')).toBeTruthy();
   });
 });
