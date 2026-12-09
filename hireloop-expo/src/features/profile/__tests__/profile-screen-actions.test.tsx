@@ -62,6 +62,14 @@ it('shows education periods as abbreviated months and years', async () => {
   expect(screen.getByText('Jan 2026 - Sekarang')).toBeTruthy();
 });
 
+it('does not show the same-as-KTP badge in personal data detail', async () => {
+  get.mockResolvedValueOnce({data: {data: {job_seeker: {id: 2, same_as_ktp: true}}}});
+  const screen = renderScreen(<PersonalDataScreen />);
+
+  expect(await screen.findByText('Alamat Domisili')).toBeTruthy();
+  expect(screen.queryByText('Sama dengan KTP')).toBeNull();
+});
+
 describe('profile file actions', () => {
   let hasDocument: boolean;
 
