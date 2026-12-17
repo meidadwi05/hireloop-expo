@@ -133,6 +133,7 @@ export function OnboardingSlide({
           />
         </Animated.View>
 
+        <View style={styles.buttonSpacer} />
         <Animated.View
           style={[styles.cta, {paddingTop: metrics.buttonTopGap}, reveal(10, 0.35)]}
           testID="intro-cta"
@@ -159,5 +160,6 @@ const styles = StyleSheet.create({
   title: {fontFamily: 'PlusJakartaSans_700Bold', textAlign: 'left'},
   body: {fontFamily: 'PlusJakartaSans_400Regular', textAlign: 'left'},
   indicator: {width: '100%'},
+  buttonSpacer: {flexGrow: 1, maxHeight: 16},
   cta: {width: '100%'},
 });
