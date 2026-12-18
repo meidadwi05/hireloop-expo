@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {ActionChevron} from '../../../shared/components/ActionChevron';
 import {LinearGradient} from 'expo-linear-gradient';
 import React, {useState} from 'react';
 import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
@@ -211,7 +212,7 @@ export function JobListingCard({
           testID="job-listing-detail-button"
         >
           <Text maxFontSizeMultiplier={1.3} style={styles.detailText}>Lihat Detail</Text>
-          <Ionicons name="chevron-forward" size={iconLayout.cardChevronIconSize} color={JOBS_COLORS.blue} />
+          <ActionChevron size={iconLayout.cardChevronIconSize} color={JOBS_COLORS.blue} />
         </Pressable>
       </View>
     </View>

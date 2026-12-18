@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {ActionChevron} from '../shared/components/ActionChevron';
 import {LinearGradient} from 'expo-linear-gradient';
 import {router} from 'expo-router';
 import React, {useMemo, useState} from 'react';
@@ -16,6 +17,7 @@ import {
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
+import {RecruitmentCarousel} from './components/RecruitmentCarousel';
 import type {CandidateUser} from '../features/auth/auth.types';
 import {isCandidateTier2Banned} from '../features/auth/candidate-apply-access';
 import {applicationDetailRoute} from '../features/applications/application-detail-route';
@@ -112,7 +114,7 @@ function SectionHeader({compact = false, title, onPress}: {compact?: boolean; ti
       <Text numberOfLines={2} style={[styles.sectionTitle, compact && styles.sectionTitleCompact]}>{title}</Text>
       <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={styles.seeAllButton}>
         <Text style={styles.seeAll}>Lihat semua</Text>
-        <Ionicons name="chevron-forward" size={15} color={C.brightBlue} />
+        <ActionChevron size={15} color={C.brightBlue} />
       </Pressable>
     </View>
   );
@@ -754,7 +756,7 @@ export function JobCard({compact = false, job, width, saved, applied = false, ap
           testID="dashboard-job-detail-button"
         >
           <Text style={styles.detailButtonText}>Lihat Detail</Text>
-          <Ionicons name="chevron-forward" size={18} color={C.blue} />
+          <ActionChevron size={18} color={C.blue} />
         </Pressable>
       </View>
     </View>
@@ -860,6 +862,8 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
               viewportWidth={width}
             />
           )}
+
+          <RecruitmentCarousel />
 
           {!!error && (
             <Pressable accessibilityRole="button" onPress={() => void refresh()} style={[styles.errorBanner, responsive.compact && styles.errorBannerCompact]}>

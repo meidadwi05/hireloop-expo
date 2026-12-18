@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {ActionChevron} from '../../shared/components/ActionChevron';
 import {File, Paths} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import React, {useState} from 'react';
@@ -115,7 +116,7 @@ export function CandidateEvaluationNotice({
         </Text>
         <View style={styles.noticeAction}>
           <Text style={[styles.noticeActionText, {color: accent}]}>{tierTwo ? 'Lihat Detail' : 'Lihat Catatan'}</Text>
-          <Ionicons name="chevron-forward" size={18} color={accent} />
+          <ActionChevron size={18} color={accent} />
         </View>
       </Pressable>
 

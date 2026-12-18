@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {ActionChevron} from '../../../shared/components/ActionChevron';
 import React from 'react';
 import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
@@ -105,7 +106,7 @@ export function ApplicationCard({model, onOpen, onCompleteRequirements}: {
           style={({pressed}) => [styles.detailButton, styles.completeButton, pressed && styles.pressed]}
         >
           <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={styles.completeText}>Lengkapi Persyaratan</Text>
-          <Ionicons name="chevron-forward" size={19} color="white" />
+          <ActionChevron size={19} color="white" />
         </Pressable>
       )}
       <Pressable
@@ -115,7 +116,7 @@ export function ApplicationCard({model, onOpen, onCompleteRequirements}: {
         style={({pressed}) => [styles.detailButton, pressed && styles.pressed]}
       >
         <Text maxFontSizeMultiplier={1.3} style={styles.detailText}>{savedOnly ? 'Lihat Lowongan' : 'Lihat Detail'}</Text>
-        <Ionicons name="chevron-forward" size={19} color={APPLICATION_COLORS.blue} />
+        <ActionChevron size={19} color={APPLICATION_COLORS.blue} />
       </Pressable>
     </View>
   );

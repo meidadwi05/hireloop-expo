@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {ActionChevron} from '../../../shared/components/ActionChevron';
 import {router} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import React, {useMemo, useState} from 'react';
@@ -71,7 +72,7 @@ export function NotificationRow({item, onPress}: {item: CandidateNotification; o
         {destination && (
           <View style={styles.notificationActionArea}>
             <Text style={styles.notificationActionText}>Lihat Detail</Text>
-            <Ionicons name="chevron-forward" size={18} color="#1267E8" />
+            <ActionChevron size={18} color="#1267E8" />
           </View>
         )}
       </View>

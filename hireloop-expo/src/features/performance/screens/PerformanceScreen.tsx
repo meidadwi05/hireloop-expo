@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {ActionChevron} from '../../../shared/components/ActionChevron';
 import {router} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import React, {useMemo, useState} from 'react';
@@ -166,7 +167,7 @@ export function PerformanceCard({item}: {item: PerformanceContract}) {
         )}
         <View style={styles.detailLink}>
           <Text style={styles.detailText}>Lihat Detail</Text>
-          <Ionicons name="chevron-forward" color={C.blue} size={17} />
+          <ActionChevron color={C.blue} size={17} />
         </View>
       </View>
     </Pressable>

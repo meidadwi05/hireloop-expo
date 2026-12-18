@@ -1,6 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import {ActionChevron} from '../../../shared/components/ActionChevron';
 import React from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 
 import {
   interviewClock,
@@ -63,6 +63,8 @@ export function InterviewScheduleCard({
   interview: DashboardInterview;
   onDetail: () => void;
 }) {
+  const {fontScale} = useWindowDimensions();
+  const firstLineHeight = (compact ? styles.positionCompact.lineHeight : styles.position.lineHeight) * Math.min(fontScale, 1.35);
   const online = interview.mode === 'online';
   const stage = interview.stage_name || interview.interview_type || interview.category || interview.agenda;
 
@@ -83,10 +85,10 @@ export function InterviewScheduleCard({
                 accessibilityRole="button"
                 hitSlop={6}
                 onPress={onDetail}
-                style={styles.cardChevron}
+                style={[styles.cardChevron, {marginTop: (firstLineHeight - styles.cardChevron.height) / 2}]}
                 testID="interview-card-chevron"
               >
-                <Ionicons name="chevron-forward" size={18} color="#0876E8" />
+                <ActionChevron size={18} color="#0876E8" />
               </Pressable>
             </View>
             <Text maxFontSizeMultiplier={1.35} numberOfLines={2} style={styles.company}>{interviewCompany(interview)}</Text>
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
   titleRow: {flexDirection: 'row', alignItems: 'flex-start', gap: 3},
   position: {flex: 1, minWidth: 0, fontFamily: F.bold, fontSize: 12.5, lineHeight: 16, color: '#111827'},
   positionCompact: {fontSize: 11.5, lineHeight: 15},
-  cardChevron: {width: 28, height: 28, flexShrink: 0, alignItems: 'center', justifyContent: 'center', marginTop: -5, marginRight: -3},
+  cardChevron: {width: 28, height: 28, flexShrink: 0, alignItems: 'center', justifyContent: 'center', marginRight: -3},
   company: {fontFamily: F.regular, fontSize: 9, lineHeight: 12, color: '#667085', marginTop: 2},
   stageBadge: {maxWidth: '100%', alignSelf: 'flex-start', borderRadius: 9, backgroundColor: '#EAF2FF', paddingHorizontal: 7, paddingVertical: 3, marginTop: 5},
   stageText: {fontFamily: F.semibold, fontSize: 7.5, color: '#1F63D8'},
