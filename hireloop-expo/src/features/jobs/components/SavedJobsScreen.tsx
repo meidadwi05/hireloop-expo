@@ -81,7 +81,7 @@ function DropdownMenu({visible, anchor, options, title, value, viewportWidth, on
 export function SavedJobsScreen() {
   const insets = useSafeAreaInsets();
   const {width} = useWindowDimensions();
-  const {hydrated, isSaved, savedJobs, toggleSaved} = useSavedJobs();
+  const {hydrated, isSaved, savedJobs, toggleSaved, refreshSaved, statusError} = useSavedJobs();
   const applyAccess = useCandidateApplyAccess();
   const userApplications = applyAccess.candidate?.job_applications;
   const appliedJobKeys = useMemo(
@@ -219,7 +219,12 @@ export function SavedJobsScreen() {
             />
           </View>
         )}
-        ListEmptyComponent={!hydrated
+        ListFooterComponent={statusError ? (
+          <Pressable accessibilityRole="button" onPress={() => void refreshSaved()} style={styles.empty}>
+            <Text style={styles.emptyText}>Sebagian status lowongan gagal dimuat. Ketuk untuk mencoba lagi.</Text>
+          </Pressable>
+        ) : null}
+        ListEmptyComponent={statusError ? null : !hydrated
           ? <View style={{paddingHorizontal: pagePadding}}><JobsListSkeleton /></View>
           : (
           <View style={styles.empty}>
@@ -243,7 +248,7 @@ export function SavedJobsScreen() {
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={[styles.content, {paddingBottom: Math.max(insets.bottom, 14) + 18}]}
-        onRefresh={() => void applyAccess.refetch()}
+        onRefresh={() => void Promise.all([applyAccess.refetch(), refreshSaved()])}
         refreshing={applyAccess.isRefetching}
         showsVerticalScrollIndicator={false}
       />

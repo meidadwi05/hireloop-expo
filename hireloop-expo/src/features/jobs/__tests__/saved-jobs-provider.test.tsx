@@ -1,9 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {jobsApi} from '../api/jobs.api';
+import {mapJobDetail} from '../jobs.mapper';
 import {act, renderHook, waitFor} from '@testing-library/react-native';
 import React, {PropsWithChildren} from 'react';
 
 import {SavedJobsProvider, useSavedJobs} from '../saved-jobs-provider';
 import type {CandidateJobCard} from '../jobs.types';
+
+jest.mock('../api/jobs.api', () => ({jobsApi: {detail: jest.fn()}}));
 
 const job: CandidateJobCard = {
   id: 21,
@@ -30,13 +35,28 @@ const job: CandidateJobCard = {
 };
 
 function wrapper({children}: PropsWithChildren) {
-  return <SavedJobsProvider>{children}</SavedJobsProvider>;
+  const [client] = React.useState(() => new QueryClient({defaultOptions: {queries: {gcTime: Infinity}}}));
+  return <QueryClientProvider client={client}><SavedJobsProvider>{children}</SavedJobsProvider></QueryClientProvider>;
 }
 
 describe('SavedJobsProvider', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
+  });
+
+  it('menyembunyikan bookmark seleksi internal dan menampilkannya kembali saat terbit', async () => {
+    const project = (status: string) => mapJobDetail({id: 42, status_lowongan: status}, 'project-lowongan');
+    const saved = project('published');
+    await AsyncStorage.setItem('hireloop:candidate:saved-jobs:v1', JSON.stringify([saved]));
+    jest.mocked(jobsApi.detail).mockResolvedValue(project('selection_only'));
+    const {result} = renderHook(() => useSavedJobs(), {wrapper});
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+    expect(result.current.isSaved(saved.key)).toBe(true);
+    expect(result.current.savedCount).toBe(0);
+    jest.mocked(jobsApi.detail).mockResolvedValue(saved);
+    await act(async () => { await result.current.refreshSaved(); });
+    await waitFor(() => expect(result.current.savedCount).toBe(1));
   });
 
   it('menyimpan dan menghapus lowongan menggunakan key yang konsisten', async () => {

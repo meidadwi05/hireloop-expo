@@ -36,7 +36,8 @@ export function useCandidateJobs(priority: NonNullable<CandidateJobQuery['priori
   return {
     ...query,
     items,
-    total: query.data?.pages[0]?.total ?? 0,
+    total: Math.max(0, (query.data?.pages[0]?.total ?? 0) -
+      (query.data?.pages.slice(1).reduce((sum, page) => sum + (page.hiddenCount ?? 0), 0) ?? 0)),
     search,
     setSearch,
     debouncedSearch,

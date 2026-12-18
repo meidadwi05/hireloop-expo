@@ -5,8 +5,10 @@ import React from 'react';
 import {useCandidateApplyAccess} from '../../auth/hooks/use-candidate-apply-access';
 import {jobsApi} from '../api/jobs.api';
 import {JobDetailScreen} from '../components/JobDetailScreen';
-import {mapJobDetail} from '../jobs.mapper';
+import {mapCandidateJobsPage, mapJobDetail} from '../jobs.mapper';
 
+jest.mock('expo-image-picker', () => ({}));
+jest.mock('../../profile/api/profile.api', () => ({profileApi: {}}));
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('expo-router', () => ({router: {replace: jest.fn()}}));
 jest.mock('../../notifications/push-notifications', () => ({offerRecruitmentPushPermission: jest.fn().mockResolvedValue(undefined)}));
@@ -26,7 +28,7 @@ jest.mock('../components/JobApplicationRequirementsSheet', () => {
   };
 });
 
-function renderDetail(jobApplications: Record<string, unknown>[]) {
+function renderDetail(jobApplications: Record<string, unknown>[], identity = {nik: true, ktp: true, avatar: true}) {
   jest.mocked(jobsApi.detail).mockResolvedValue({
     ...mapJobDetail({id: 41, title: 'Operator Produksi'}, 'project-lowongan'),
     active: true,
@@ -37,7 +39,7 @@ function renderDetail(jobApplications: Record<string, unknown>[]) {
       profile_completed_at: null, is_verified: true, prod_candidate: false, onboarding_finished: true,
       role: 'user', roles: ['user'], job_applications: jobApplications,
     },
-    blacklistInfo: null, isTier2Banned: false, isError: false, isLoading: false, isRefetching: false, refetch: jest.fn(),
+    blacklistInfo: null, isTier2Banned: false, isError: false, isLoading: false, isRefetching: false, refetch: jest.fn().mockResolvedValue({data: {identity}}),
   });
 
   const client = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: Infinity}}});
@@ -47,6 +49,36 @@ function renderDetail(jobApplications: Record<string, unknown>[]) {
     </QueryClientProvider>,
   );
 }
+
+it('filters internal jobs before displaying the count and preserves ordinary closed status', () => {
+  const page = mapCandidateJobsPage({
+    data: [
+      {source: 'project-lowongan', job: {id: 1, status: 'published', status_lowongan: 'selection_only', is_urgent: true}},
+      {source: 'project-lowongan', job: {id: 2, status: 'published', can_public_apply: false}},
+      {source: 'project-lowongan', job: {id: 3, status: 'published'}},
+    ],
+    current_page: 1, last_page: 1, per_page: 12, total: 3, from: 1, to: 3,
+  });
+  expect(page.items.map(item => item.id)).toEqual([3]);
+  expect(page.total).toBe(1);
+  expect(mapJobDetail({status_lowongan: 'closed', can_public_apply: false}, 'project-lowongan')).toMatchObject({active: false, selectionOnly: false});
+});
+
+it('blocks old links to internal vacancies', async () => {
+  jest.mocked(jobsApi.detail).mockResolvedValueOnce(mapJobDetail({id: 41, status: 'selection_only'}, 'project-lowongan'));
+  const screen = renderDetail([]);
+  expect(await screen.findByText('Pendaftaran Umum Ditutup (Seleksi Internal)')).toBeTruthy();
+  expect(screen.queryByRole('button', {name: 'Lamar sekarang'})).toBeNull();
+});
+
+it('checks for status changes before opening requirements', async () => {
+  const screen = renderDetail([]);
+  const button = await screen.findByRole('button', {name: 'Lamar sekarang'});
+  jest.mocked(jobsApi.detail).mockResolvedValueOnce(mapJobDetail({id: 41, status_lowongan: 'selection_only'}, 'project-lowongan'));
+  fireEvent.press(button);
+  expect(await screen.findByText('Pendaftaran Umum Ditutup (Seleksi Internal)')).toBeTruthy();
+  expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
+});
 
 it('disables the apply button and shows the gray gradient for a matching application', async () => {
   const screen = renderDetail([{id: 5, job_reference_type: 'project-lowongan', job_reference_id: 41, application_status: 'Screening'}]);
@@ -64,6 +96,22 @@ it('keeps the apply action available for a canceled application or a different s
   ]);
 
   fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang', disabled: false}));
-  expect(screen.getByText('Form Persyaratan Lamaran')).toBeTruthy();
+  expect(await screen.findByText('Form Persyaratan Lamaran')).toBeTruthy();
   expect(screen.queryByTestId('job-detail-applied-gradient')).toBeNull();
+});
+
+it('requests a missing photo before showing documents', async () => {
+  const screen = renderDetail([], {nik: true, ktp: true, avatar: false});
+  fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang'}));
+  expect(await screen.findByText('Ambil Foto')).toBeTruthy();
+  expect(screen.getByRole('button', {name: 'Simpan dan Lanjutkan', disabled: true})).toBeTruthy();
+  expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
+});
+
+it('keeps missing KTP read-only and blocks the application', async () => {
+  const screen = renderDetail([], {nik: true, ktp: false, avatar: false});
+  fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang'}));
+  expect(await screen.findByText(/melalui web HireLoop/)).toBeTruthy();
+  expect(screen.queryByText('Ambil Foto')).toBeNull();
+  expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
 });

@@ -45,6 +45,7 @@ const STATUS_OPTIONS: DropdownOption[] = [
   {value: 'rejected', label: 'Rejected'},
   {value: 'canceled', label: 'Canceled'},
   {value: 'closed', label: 'Closed'},
+  {value: 'locked', label: 'Terkunci'},
 ];
 
 const SORT_OPTIONS: DropdownOption[] = [

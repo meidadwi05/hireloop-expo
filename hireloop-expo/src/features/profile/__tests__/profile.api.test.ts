@@ -24,6 +24,18 @@ describe('profileApi', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
+  it('uploads only the application avatar and never sends NIK or KTP', async () => {
+    const photo = {uri: 'file:///photo.jpg', name: 'photo.jpg', mimeType: 'image/jpeg', size: 3 * 1024 * 1024};
+    await profileApi.completeApplicationPhoto(photo);
+    const [path, payload] = post.mock.calls[0];
+    expect(path).toBe('/job-seeker/complete-ktp-profile');
+    expect(formDataValue(payload as FormData, 'avatar')).toBeTruthy();
+    expect(formDataValue(payload as FormData, 'nik')).toBeUndefined();
+    expect(formDataValue(payload as FormData, 'ktp')).toBeUndefined();
+    await expect(profileApi.completeApplicationPhoto({...photo, size: 5242881})).rejects.toThrow('5 MB');
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
   it('downloads the selected certification media as authenticated binary data', async () => {
     const bytes = new Uint8Array([37, 80, 68, 70]).buffer;
     get.mockResolvedValueOnce({data: bytes});

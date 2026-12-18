@@ -15,12 +15,16 @@ import type {
 export const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 export const AVATAR_SIZE_ERROR = 'Ukuran foto profil melebihi batas maksimal 2 MB. Pilih foto yang lebih kecil.';
 
-function assertUploadSize(field: string, size: number | undefined) {
+function assertUploadSize(field: string, size: number | undefined, applicationPhoto = false) {
+  if (applicationPhoto) {
+    if ((size ?? 0) > 5 * 1024 * 1024) throw new Error('Ukuran pas foto maksimal 5 MB.');
+    return;
+  }
   if (field === 'avatar' && (size ?? 0) > MAX_AVATAR_BYTES) throw new Error(AVATAR_SIZE_ERROR);
 }
 
-async function appendFile(body: FormData, input: UploadInput, field = 'file') {
-  assertUploadSize(field, input.file?.size ?? input.size);
+async function appendFile(body: FormData, input: UploadInput, field = 'file', applicationPhoto = false) {
+  assertUploadSize(field, input.file?.size ?? input.size, applicationPhoto);
   if (input.file) {
     body.append(field, input.file, input.name);
     return;
@@ -31,7 +35,7 @@ async function appendFile(body: FormData, input: UploadInput, field = 'file') {
     if (!response.ok) throw new Error('File gagal diproses oleh browser. Silakan pilih ulang file.');
     const blob = await response.blob();
     if (blob.size === 0) throw new Error('File kosong. Silakan pilih ulang file.');
-    assertUploadSize(field, blob.size);
+    assertUploadSize(field, blob.size, applicationPhoto);
     body.append(field, blob.type || !input.mimeType ? blob : blob.slice(0, blob.size, input.mimeType), input.name);
     return;
   }
@@ -67,6 +71,12 @@ function mapExperiences(payload: unknown): ProfileExperience[] {
 }
 
 export const profileApi = {
+  async completeApplicationPhoto(input: UploadInput): Promise<void> {
+    const body = new FormData();
+    await appendFile(body, input, 'avatar', true);
+    await httpClient.post('/job-seeker/complete-ktp-profile', body);
+  },
+
   async get() {
     const response = await httpClient.get('/job-seeker/profile');
     return mapCandidateProfile(response.data);

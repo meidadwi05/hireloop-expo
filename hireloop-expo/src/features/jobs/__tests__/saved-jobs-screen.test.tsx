@@ -43,6 +43,8 @@ const job: CandidateJobCard = {
 describe('SavedJobsScreen', () => {
   beforeEach(() => {
     jest.mocked(useSavedJobs).mockReturnValue({
+      refreshSaved: jest.fn(),
+      statusError: false,
       hydrated: true,
       isSaved: key => key === job.key,
       savedCount: 1,

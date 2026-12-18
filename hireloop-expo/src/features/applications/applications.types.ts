@@ -8,6 +8,7 @@ export type ApplicationUiState =
   | 'rejected'
   | 'canceled'
   | 'closed'
+  | 'locked'
   | 'temporary'
   | 'transferred';
 

@@ -9,6 +9,35 @@ import {
 import {rawApplicationSchema, recruitmentProcessResponseSchema} from '../applications.schemas';
 
 describe('applications mapper', () => {
+  it.each([
+    [' Locked ', 'applied'],
+    ['In Progress', 'locked'],
+  ])('mempertahankan kunci dari status %s atau tahap %s', (status, value) => {
+    const application = mapApplication(rawApplicationSchema.parse({
+      id: 91, job_reference_type: 'project-lowongan', job_reference_id: 24,
+      application_status: 'Applied', stage_status: status,
+    }))!;
+    const process = mapRecruitmentProcess(recruitmentProcessResponseSchema.parse({
+      success: true,
+      data: {
+        application_id: 91,
+        current_stage: {index: 0, value, label: 'Applied', status: 'In Progress'},
+        stages: [{index: 0, value: 'applied', label: 'Applied', status: 'In Progress', is_current: true}],
+      },
+    }).data);
+    const result = mergeRecruitmentProcess(application, process);
+    expect(result.state).toBe('locked');
+    expect(result.stages[0].status).toBe('Terkunci');
+    expect(canCancelApplication(result)).toBe(false);
+    expect(mergeRecruitmentProcess({...application, state: 'hired'}, process).state).toBe('hired');
+    expect(mergeRecruitmentProcess({...application, state: 'rejected'}, process).state).toBe('rejected');
+  });
+
+  it('membedakan diterima di posisi lain dari diterima di posisi ini', () => {
+    expect(normalizeApplicationStatus('Terkunci (Diterima di Posisi Lain)')).toBe('locked');
+    expect(normalizeApplicationStatus('Diterima')).toBe('hired');
+  });
+
   it('membedakan application id dan reference id untuk applicant-data', () => {
     const raw = rawApplicationSchema.parse({
       id: 91,

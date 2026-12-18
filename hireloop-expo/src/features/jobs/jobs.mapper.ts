@@ -171,10 +171,12 @@ export function mapJobCard(entry: unknown, index = 0): CandidateJobCard {
       : job.published_at ?? job.created_at,
   );
   const updatedAt = validDate(job.updated_at);
-  const status = asText(job.status, job.status_lowongan).toLowerCase();
-  const active = source === 'project-lowongan'
+  const status = asText(job.status_lowongan, job.status).trim().toLowerCase();
+  const selectionOnly = status === 'selection_only' ||
+    (source === 'project-lowongan' && status !== 'closed' && job.can_public_apply === false);
+  const active = !selectionOnly && (source === 'project-lowongan'
     ? ['published', 'scheduled'].includes(status)
-    : status === '' || (status === 'published' && job.is_active_hiring !== false);
+    : status === '' || (status === 'published' && job.is_active_hiring !== false));
 
   return {
     id,
@@ -189,6 +191,7 @@ export function mapJobCard(entry: unknown, index = 0): CandidateJobCard {
     salaryLabel,
     urgent: Boolean(job.is_urgent) || ['high', 'urgent'].includes(asText(job.prioritas_hiring).toLowerCase()),
     active,
+    selectionOnly,
     skills,
     applicantsCount: Math.max(0, asNumber(job.applicants_count)),
     closingDate,
@@ -211,12 +214,15 @@ export function mapCandidateJobsPage(payload: {
   from: number | null;
   to: number | null;
 }): CandidateJobsPage {
+  const items = payload.data.map(mapJobCard).filter(job => !job.selectionOnly);
+  const hiddenCount = payload.data.length - items.length;
   return {
-    items: payload.data.map(mapJobCard),
+    items,
+    hiddenCount,
     currentPage: payload.current_page,
     lastPage: payload.last_page,
     perPage: payload.per_page,
-    total: payload.total,
+    total: Math.max(0, payload.total - hiddenCount),
     from: payload.from,
     to: payload.to,
   };

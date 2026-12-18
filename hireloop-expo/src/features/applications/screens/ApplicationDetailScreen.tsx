@@ -92,6 +92,7 @@ function SummaryRow({icon, children}: {icon: keyof typeof Ionicons.glyphMap; chi
 
 function statusHeroCopy(application: CandidateApplication) {
   switch (application.state) {
+    case 'locked': return {icon: 'lock-closed-outline' as const, title: 'Terkunci (Diterima di Posisi Lain)', subtitle: 'Proses seleksi untuk posisi ini berhenti. Anda tetap dapat melihat riwayat lamaran.'};
     case 'applied': return {icon: 'checkmark-circle-outline' as const, title: 'Lamaran berhasil dikirim', subtitle: 'Tim rekrutmen akan meninjau lamaran Anda.'};
     case 'hired': return {icon: 'ribbon-outline' as const, title: 'Selamat, Anda diterima', subtitle: 'Periksa informasi lanjutan dari tim rekrutmen.'};
     case 'rejected': return {icon: 'close-circle-outline' as const, title: 'Lamaran telah berakhir', subtitle: 'Lamaran belum dapat dilanjutkan pada tahap ini.'};

@@ -20,6 +20,7 @@ export type CandidateJobCard = {
   salaryLabel: string;
   urgent: boolean;
   active: boolean;
+  selectionOnly?: boolean;
   skills: string[];
   applicantsCount: number;
   closingDate: string | null;
@@ -41,6 +42,7 @@ export type CandidateJobsPage = {
   lastPage: number;
   perPage: number;
   total: number;
+  hiddenCount?: number;
   from: number | null;
   to: number | null;
 };

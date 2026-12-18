@@ -1,3 +1,8 @@
+import {isAxiosError} from 'axios';
+import {profileApi} from '../../profile/api/profile.api';
+import {profileKeys} from '../../profile/profile.keys';
+import type {UploadInput} from '../../profile/profile.types';
+import {CompleteIdentityModal, type Identity} from './CompleteIdentityModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -37,10 +42,13 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
   const applyAccess = useCandidateApplyAccess();
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [feedback, setFeedback] = useState('');
-  const [requiresNik, setRequiresNik] = useState(false);
+  const [identity, setIdentity] = useState<Identity | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
   const detail = useQuery({
     queryKey: jobsKeys.detail(source, id),
     queryFn: () => jobsApi.detail(source, id),
+    refetchOnMount: 'always',
   });
   const apply = useMutation({mutationFn: jobsApi.apply});
 
@@ -49,8 +57,90 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
   const appliedJobKeys = useMemo(() => getAppliedJobKeys(mapUserApplications(userApplications ?? [])), [userApplications]);
   const applied = Boolean(job && appliedJobKeys.has(job.key));
   const applyButton = getJobCardApplyState(applied, applyAccess.isTier2Banned);
-  const applyDisabled = applied || !job?.active || apply.isPending || applyAccess.isTier2Banned;
+  const applyDisabled = checking || saving || applied || !job?.active || apply.isPending || applyAccess.isTier2Banned;
   const error = detail.isError ? toAppApiError(detail.error).message : '';
+
+  async function startApplication() {
+    if (applyDisabled) return;
+    setChecking(true);
+    setFeedback('');
+    try {
+      const latest = await detail.refetch();
+      if (latest.isError || !latest.data) {
+        setFeedback('Status lowongan gagal dimuat. Silakan coba lagi.');
+        return;
+      }
+      if (!latest.data.active) {
+        void queryClient.invalidateQueries({queryKey: jobsKeys.all, predicate: q => q.queryKey[1] !== 'detail'});
+        return;
+      }
+      const result = await applyAccess.refetch();
+      const candidate = result.data;
+      if (result.isError || !candidate?.identity) {
+        setFeedback('Identitas gagal dimuat. Silakan coba lagi.');
+        return;
+      }
+      if (candidate.has_active_contract) {
+        setFeedback('Anda masih memiliki kontrak kerja aktif.');
+        return;
+      }
+      const {nik, ktp, avatar} = candidate.identity;
+      if (!nik || !ktp || !avatar) setIdentity(candidate.identity);
+      else setRequirementsVisible(true);
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  function handleFailure(error: unknown) {
+    const apiError = toAppApiError(error);
+    const flags = isAxiosError(error) ? error.response?.data : undefined;
+    if (apiError.status === 422 && /pendaftaran umum .*ditutup|lowongan ini sudah ditutup|seleksi internal/i.test(flags?.message ?? apiError.message)) {
+      setRequirementsVisible(false);
+      setIdentity(null);
+      if (job) queryClient.setQueryData(jobsKeys.detail(source, id), {
+        ...job, active: false, selectionOnly: /pendaftaran umum|seleksi internal/i.test(flags?.message ?? apiError.message),
+      });
+      void queryClient.invalidateQueries({queryKey: jobsKeys.all});
+      return;
+    }
+    if (apiError.status === 422 && (flags?.requires_profile_completion || flags?.requires_avatar || flags?.requires_ktp || flags?.requires_nik)) {
+      if (flags.requires_avatar || flags.requires_ktp || flags.requires_nik) {
+        setIdentity({nik: !flags.requires_nik, ktp: !flags.requires_ktp, avatar: !flags.requires_avatar});
+      } else {
+        void startApplication();
+      }
+      return;
+    }
+    setFeedback(apiError.message);
+    if (apiError.status === 403 || apiError.status === 409) void applyAccess.refetch();
+    else setRequirementsVisible(true);
+  }
+
+  async function savePhoto(input: UploadInput) {
+    if (saving || !identity?.nik || !identity.ktp || identity.avatar) return;
+    setSaving(true);
+    await actionFeedback.runAction({
+      loadingMessage: 'Menyimpan foto profil...',
+      successTitle: 'Foto Profil Tersimpan',
+      successMessage: 'Silakan lanjutkan pengisian dokumen lamaran.',
+      errorTitle: 'Gagal Menyimpan Foto',
+      operation: async () => {
+        await profileApi.completeApplicationPhoto(input);
+        await Promise.all([
+          queryClient.invalidateQueries({queryKey: profileKeys.detail()}),
+          applyAccess.refetch(),
+        ]);
+      },
+      onSuccessExit: () => {
+        setSaving(false);
+        setIdentity(null);
+        setFeedback('');
+        setRequirementsVisible(true);
+      },
+      onErrorExit: () => setSaving(false),
+    });
+  }
 
   const submitApplication = (value: JobApplicationRequirementsValue) => {
     if (!job?.active || applied || apply.isPending) return;
@@ -63,7 +153,8 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
     setFeedback('');
     setRequirementsVisible(false);
     void (async () => {
-      const result = await actionFeedback.runAction({
+      await actionFeedback.runAction({
+        onErrorExit: handleFailure,
         loadingMessage: 'Mengirim lamaran...',
         successTitle: 'Lamaran Berhasil Dikirim',
         successMessage: 'Anda dapat memantau proses rekrutmen dari detail lamaran.',
@@ -96,15 +187,6 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
           void offerRecruitmentPushPermission().catch(() => undefined);
         },
       });
-
-      if (!result.ok) {
-        const apiError = toAppApiError(result.error);
-        const nikIncomplete = apiError.status === 422 && /nik|nomor induk/i.test(apiError.message);
-        setRequiresNik(nikIncomplete);
-        setFeedback(apiError.message);
-        if (apiError.status === 403 || apiError.status === 409) void applyAccess.refetch();
-        else if (!nikIncomplete) setRequirementsVisible(true);
-      }
     })();
   };
 
@@ -147,8 +229,8 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
                   </View>
                 </View>
                 <View style={styles.badges}>
-                  <View style={styles.activeBadge}><Text style={styles.activeText}>Aktif</Text></View>
-                  {job.urgent && <View style={styles.urgentBadge}><Ionicons name="flame" size={12} color={JOBS_COLORS.red} /><Text style={styles.urgentText}>Dibutuhkan Segera</Text></View>}
+                  {job.active && <View style={styles.activeBadge}><Text style={styles.activeText}>Aktif</Text></View>}
+                  {job.active && job.urgent && <View style={styles.urgentBadge}><Ionicons name="flame" size={12} color={JOBS_COLORS.red} /><Text style={styles.urgentText}>Dibutuhkan Segera</Text></View>}
                 </View>
                 <View style={styles.infoRow}><Ionicons name="location-outline" size={18} color={JOBS_COLORS.blue} /><Text style={styles.infoText}>{job.location}</Text></View>
                 <View style={styles.infoRow}><Ionicons name="briefcase-outline" size={18} color={JOBS_COLORS.blue} /><Text style={styles.infoText}>{job.contractType} - {job.workMode}</Text></View>
@@ -171,25 +253,27 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
               )}
 
               {!!feedback && (
-                <View style={[styles.feedback, requiresNik ? styles.feedbackWarning : styles.feedbackSuccess]}>
+                <View style={[styles.feedback, styles.feedbackWarning]}>
                   <Text style={styles.feedbackText}>{feedback}</Text>
-                  {requiresNik && (
-                    <Pressable accessibilityRole="button" onPress={() => router.replace('/profile')} style={styles.profileLink}>
-                      <Text style={styles.profileLinkText}>Lengkapi Profil</Text>
-                    </Pressable>
-                  )}
                 </View>
               )}
 
               <JobInformationSections job={job} />
 
-              <Pressable
+              {!job.active && (
+                <View style={[styles.feedback, styles.feedbackWarning]}>
+                  <Text style={styles.feedbackText}>
+                    {job.selectionOnly ? 'Pendaftaran Umum Ditutup (Seleksi Internal)' : 'Lowongan Ditutup'}
+                  </Text>
+                </View>
+              )}
+              {(job.active || applied) && <Pressable
                 accessibilityLabel={applyButton.accessibilityLabel}
                 accessibilityRole="button"
                 accessibilityState={{disabled: applyDisabled}}
                 disabled={applyDisabled}
-                onPress={() => setRequirementsVisible(true)}
-                style={[styles.applyButton, applyButton.blocked && styles.blockedApplyButton, !job.active && !applied && styles.disabled]}
+                onPress={() => void startApplication()}
+                style={[styles.applyButton, applyButton.blocked && styles.blockedApplyButton]}
               >
                 {applied && (
                   <LinearGradient
@@ -201,13 +285,21 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
                   />
                 )}
                 {applyButton.blocked && <Ionicons name="shield-checkmark-outline" size={18} color="white" />}
-                <Text style={styles.applyText}>{applyButton.label}</Text>
-              </Pressable>
+                <Text style={styles.applyText}>{checking ? 'Memeriksa...' : applyButton.label}</Text>
+              </Pressable>}
 
             </>
           )}
         </View>
       </ScrollView>
+      {identity && (
+        <CompleteIdentityModal
+          identity={identity}
+          visible={!saving && !applyDisabled}
+          onClose={() => setIdentity(null)}
+          onSave={savePhoto}
+        />
+      )}
       {job && (
         <JobApplicationRequirementsSheet
           job={job}

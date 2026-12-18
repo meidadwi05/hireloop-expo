@@ -17,6 +17,7 @@ function stageKind(stage: ApplicationStage): string {
   const raw = `${stage.type ?? ''} ${stage.value} ${stage.label}`.toLowerCase();
   if (raw.includes('cancel') || raw.includes('batal')) return 'canceled';
   if (raw.includes('reject') || raw.includes('not completed')) return 'rejected';
+  if (/\b(locked|terkunci)\b/.test(raw)) return 'locked';
   if (raw.includes('hired') || raw.includes('diterima')) return 'hired';
   if (raw.includes('offer')) return 'offering';
   if (raw.includes('medical') || raw.includes('mcu')) return 'medical';
@@ -202,7 +203,8 @@ function StageDetails({stage}: {stage: ApplicationStage}) {
   }), [stage.results, stage.schedules]);
 
   const latestOffering = stage.offerings[0];
-  const effectiveStatus = latestOffering?.status ?? stage.status;
+  const locked = stage.status === 'Terkunci';
+  const effectiveStatus = locked ? 'Terkunci' : latestOffering?.status ?? stage.status;
   const effectiveNote = latestOffering?.note ?? stage.note;
   const effectiveDate = latestOffering?.updatedAt ?? latestOffering?.createdAt ?? stageDate(stage);
   const tone = statusTone(effectiveStatus);
@@ -212,7 +214,7 @@ function StageDetails({stage}: {stage: ApplicationStage}) {
       <View style={styles.stageDetailHeader}>
         <View style={styles.stageDetailIdentity}>
           <View style={styles.stageDetailIcon}>
-            <Ionicons name={isTerminal(stage) ? 'flag-outline' : 'ellipse-outline'} size={18} color={APPLICATION_COLORS.blue} />
+            <Ionicons name={locked ? 'lock-closed-outline' : isTerminal(stage) ? 'flag-outline' : 'ellipse-outline'} size={18} color={APPLICATION_COLORS.blue} />
           </View>
           <Text style={styles.stageDetailTitle}>{stage.label}</Text>
         </View>
@@ -297,7 +299,7 @@ export function ApplicationRecruitmentProgress({stages, currentStageIndex, inter
   }, [interviewStage, resolvedCurrentIndex, selectedStageKey, stages]);
 
   const currentTerminalKind = stageKind(stages[resolvedCurrentIndex] ?? stages[0]);
-  const terminalSourceIndex = ['canceled', 'rejected'].includes(currentTerminalKind) ? resolvedCurrentIndex - 1 : -1;
+  const terminalSourceIndex = ['canceled', 'rejected', 'locked'].includes(currentTerminalKind) ? resolvedCurrentIndex - 1 : -1;
   const selectedStage = stages[selectedIndex] ?? stages[resolvedCurrentIndex] ?? stages[0];
 
   if (!selectedStage) return null;
@@ -339,7 +341,9 @@ export function ApplicationRecruitmentProgress({stages, currentStageIndex, inter
                 >
                   {completed ? <Ionicons name="checkmark" size={15} color="white" /> : null}
                   {active && terminalFailure ? <Ionicons name="close" size={15} color="white" /> : null}
-                  {(active && !terminalFailure) || terminalSource ? <View style={styles.progressCurrentDot} /> : null}
+                  {active && stage.status === 'Terkunci'
+                    ? <Ionicons name="lock-closed" size={13} color="white" />
+                    : (active && !terminalFailure) || terminalSource ? <View style={styles.progressCurrentDot} /> : null}
                 </Pressable>
               </View>
               <Pressable

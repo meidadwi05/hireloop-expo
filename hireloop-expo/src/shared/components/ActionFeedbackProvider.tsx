@@ -14,6 +14,7 @@ export type ActionFeedbackOptions<T> = {
   successDuration?: number;
   skipSuccessStatus?: boolean;
   onSuccessExit?: (result: T) => void | Promise<void>;
+  onErrorExit?: (error: unknown) => void;
 };
 
 export type ActionFeedbackResult<T> =
@@ -35,7 +36,7 @@ export function ActionFeedbackProvider({children}: React.PropsWithChildren) {
   const mountedRef = useRef(true);
   const actionIdRef = useRef(0);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const successExitRef = useRef<(() => void | Promise<void>) | null>(null);
+  const statusExitRef = useRef<(() => void | Promise<void>) | null>(null);
 
   useEffect(() => () => {
     mountedRef.current = false;
@@ -47,8 +48,8 @@ export function ActionFeedbackProvider({children}: React.PropsWithChildren) {
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     exitTimerRef.current = null;
     setOverlay(null);
-    const exit = successExitRef.current;
-    successExitRef.current = null;
+    const exit = statusExitRef.current;
+    statusExitRef.current = null;
     if (exit) void exit();
   }, []);
 
@@ -57,7 +58,7 @@ export function ActionFeedbackProvider({children}: React.PropsWithChildren) {
 
     const actionId = ++actionIdRef.current;
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
-    successExitRef.current = null;
+    statusExitRef.current = null;
     busyRef.current = true;
     setBusy(true);
     setOverlay({kind: 'loading', message: options.loadingMessage});
@@ -75,7 +76,7 @@ export function ActionFeedbackProvider({children}: React.PropsWithChildren) {
       }
 
       setOverlay({kind: 'success', title: options.successTitle, message: options.successMessage});
-      successExitRef.current = () => options.onSuccessExit?.(data);
+      statusExitRef.current = () => options.onSuccessExit?.(data);
       exitTimerRef.current = setTimeout(() => {
         if (!mountedRef.current || actionId !== actionIdRef.current) return;
         closeStatus();
@@ -83,9 +84,9 @@ export function ActionFeedbackProvider({children}: React.PropsWithChildren) {
       return {ok: true, data};
     } catch (error) {
       if (mountedRef.current && actionId === actionIdRef.current) {
+        statusExitRef.current = () => options.onErrorExit?.(error);
         busyRef.current = false;
         setBusy(false);
-        successExitRef.current = null;
         setOverlay({
           kind: 'error',
           title: options.errorTitle ?? 'Aksi Gagal',

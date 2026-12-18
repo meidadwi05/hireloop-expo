@@ -34,6 +34,7 @@ export function normalizeApplicationStatus(value: unknown): string {
   if (!raw) return '';
   if (raw.includes('cancel') || raw.includes('batal') || raw.includes('withdraw')) return 'canceled';
   if (raw.includes('reject') || raw.includes('ditolak') || raw.includes('tidak lolos') || raw.includes('not complete') || raw.includes('failed')) return 'rejected';
+  if (/\b(locked|terkunci)\b/.test(raw)) return 'locked';
   if (raw.includes('hired') || raw.includes('diterima') || raw === 'accepted') return 'hired';
   if (raw.includes('closed') || raw.includes('ditutup')) return 'closed';
   if (raw.includes('screen')) return 'screening';
@@ -65,6 +66,11 @@ function stateFromApplication(raw: RawApplication, currentValue: string): Applic
   ) return 'transferred';
 
   const normalized = normalizeApplicationStatus(combined || currentValue);
+  if (normalized === 'locked') {
+    const decision = [raw.application_status, raw.status, raw.status_key, raw.current_stage_value]
+      .map(normalizeApplicationStatus).find(value => value === 'hired' || value === 'rejected');
+    return decision ?? 'locked';
+  }
   if (normalized === 'rejected') return 'rejected';
   if (normalized === 'hired') return 'hired';
   if (normalized === 'closed') return 'closed';
@@ -98,7 +104,7 @@ function stagesFromApplication(raw: RawApplication, currentValue: string, state:
     value: stage.value,
     label: stage.label,
     type: null,
-    status: index < currentIndex ? 'Completed' : index === currentIndex ? raw.stage_status || 'In Progress' : 'Pending',
+    status: index < currentIndex ? 'Completed' : index === currentIndex ? (state === 'locked' ? 'Terkunci' : raw.stage_status || 'In Progress') : 'Pending',
     isCurrent: index === currentIndex,
     isCompleted: index < currentIndex,
     startedAt: index === 0 ? raw.submitted_at ?? raw.created_at ?? null : null,
@@ -296,28 +302,36 @@ export function mapRecruitmentProcess(raw: RawRecruitmentProcess): RecruitmentPr
 export function mergeRecruitmentProcess(application: CandidateApplication, process: RecruitmentProcess): CandidateApplication {
   if (application.isTemporary || application.isTransferred || application.state === 'canceled') return application;
 
-  const current = process.stages.find(stage => stage.isCurrent) ?? process.stages[process.currentStage.index];
+  const current = process.stages.find(stage => stage.isCurrent)
+    ?? process.stages.find(stage => stage.index === process.currentStage.index)
+    ?? process.stages[process.currentStage.index];
   const terminalState = [
     process.finalDecision?.value,
     process.currentStage.value,
     process.currentStage.label,
     process.currentStage.status,
     current?.type,
-  ].map(normalizeApplicationStatus).find(status =>
-    status === 'hired' || status === 'rejected' || status === 'canceled' || status === 'closed',
+  ].map(normalizeApplicationStatus);
+  const decision = terminalState.find(status =>
+    status === 'hired' || status === 'rejected' || status === 'canceled',
   );
-  if (!terminalState && ['hired', 'rejected', 'closed'].includes(application.state)) return application;
-  const state: ApplicationUiState = terminalState
+  if (!decision && ['hired', 'rejected'].includes(application.state)) return application;
+  const locked = application.state === 'locked' || terminalState.includes('locked');
+  if (!decision && !locked && application.state === 'closed') return application;
+  const state: ApplicationUiState = decision
+    ?? (locked ? 'locked' : terminalState.includes('closed') ? 'closed' : undefined)
     ?? (normalizeApplicationStatus(process.currentStage.value) === 'applied' ? 'applied' : 'in-progress');
 
   return {
     ...application,
     state,
-    stages: process.stages,
+    stages: state === 'locked' ? (process.stages.length ? process.stages : application.stages).map(stage =>
+      stage === current || (!current && stage.isCurrent) ? {...stage, status: 'Terkunci'} : stage,
+    ) : process.stages,
     currentStageIndex: process.currentStage.index,
     currentStageValue: process.currentStage.value,
     currentStageLabel: current?.label ?? process.currentStage.label,
-    stageStatus: process.currentStage.status,
+    stageStatus: state === 'locked' ? 'Locked' : process.currentStage.status,
   };
 }
 

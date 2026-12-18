@@ -73,5 +73,23 @@ export const verifyOtpResponseSchema = authMessageResponseSchema.extend({
 
 export const currentUserResponseSchema = z.object({
   success: z.boolean(),
-  data: candidateUserSchema,
+  data: candidateUserSchema.extend({
+    nik: z.unknown().optional(),
+    ktp_path: z.unknown().optional(),
+    ktp_url: z.unknown().optional(),
+    avatar_path: z.unknown().optional(),
+    prod_data: z.record(z.string(), z.unknown()).nullish(),
+  }).transform(({nik, ktp_path, ktp_url, avatar_path, prod_data, ...user}) => {
+    const production = user.prod_candidate ? prod_data : null;
+    const present = (value: unknown) => typeof value === 'string' && !!value.trim();
+    // Keep only completion flags in the session, never the identity documents.
+    return {
+      ...user,
+      identity: {
+        nik: /^\d{16}$/.test(String(production?.nik_ktp || nik || '').trim()),
+        ktp: present(production?.ktp_path) || present(ktp_path) || present(ktp_url),
+        avatar: present(production?.avatar_path) || present(avatar_path) || (!user.prod_candidate && present(user.avatar_url)),
+      },
+    };
+  }),
 });
