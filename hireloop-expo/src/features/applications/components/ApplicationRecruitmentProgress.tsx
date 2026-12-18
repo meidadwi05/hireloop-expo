@@ -11,10 +11,13 @@ import {
   APPLICATION_COLORS,
   APPLICATION_FONTS,
   formatApplicationDate,
+  AUTO_CLOSED_LABEL,
+  isLockedStatus,
+  stageDisplayLabel,
 } from './applications.ui';
 
 function stageKind(stage: ApplicationStage): string {
-  const raw = `${stage.type ?? ''} ${stage.value} ${stage.label}`.toLowerCase();
+  const raw = `${stage.type ?? ''} ${stage.value} ${stageDisplayLabel(stage.label)}`.toLowerCase();
   if (raw.includes('cancel') || raw.includes('batal')) return 'canceled';
   if (raw.includes('reject') || raw.includes('not completed')) return 'rejected';
   if (/\b(locked|terkunci)\b/.test(raw)) return 'locked';
@@ -40,7 +43,7 @@ function statusTone(status: string | null | undefined) {
   if (value.includes('complete') || value.includes('pass') || value.includes('accept') || value.includes('hired')) {
     return {color: APPLICATION_COLORS.green, background: '#E7F9F1'};
   }
-  if (value.includes('pending')) return {color: '#718097', background: '#EFF2F6'};
+  if (value.includes('ditutup') || value.includes('closed') || value.includes('pending')) return {color: '#718097', background: '#EFF2F6'};
   return {color: APPLICATION_COLORS.blue, background: '#EAF2FF'};
 }
 
@@ -105,7 +108,7 @@ function ActivityCard({icon, title, children}: {
 function ResultCard({result, stage}: {result: RecruitmentProcessResult; stage: ApplicationStage}) {
   const kind = stageKind(stage);
   return (
-    <ActivityCard icon="document-text-outline" title={`Hasil ${stage.label}`}>
+    <ActivityCard icon="document-text-outline" title={`Hasil ${stageDisplayLabel(stage.label)}`}>
       <View style={styles.detailGrid}>
         <DetailValue icon="play-circle-outline" label="Status Pelaksanaan" value={result.executionStatus} />
         {result.score !== null ? <DetailValue icon="star-outline" label="Nilai / Score" value={result.score} /> : null}
@@ -127,7 +130,7 @@ function ScheduleCard({schedule, stage}: {schedule: RecruitmentProcessSchedule; 
   const time = startTime ? `${startTime} s/d ${endTime || 'Selesai'}` : endTime;
   const addressHref = normalizeUrl(schedule.addressLink);
   return (
-    <ActivityCard icon="calendar-outline" title={schedule.agenda || `Jadwal ${stage.label}`}>
+    <ActivityCard icon="calendar-outline" title={schedule.agenda || `Jadwal ${stageDisplayLabel(stage.label)}`}>
       <View style={styles.detailGrid}>
         <DetailValue icon="calendar-outline" label="Tanggal" value={formatApplicationDate(schedule.date, false)} />
         <DetailValue icon="time-outline" label="Waktu" value={time} />
@@ -151,7 +154,7 @@ function ScheduleCard({schedule, stage}: {schedule: RecruitmentProcessSchedule; 
 
 function CancellationCard({schedule, stage}: {schedule: RecruitmentProcessSchedule; stage: ApplicationStage}) {
   return (
-    <ActivityCard icon="calendar-clear-outline" title={`Pembatalan Jadwal ${stage.label}`}>
+    <ActivityCard icon="calendar-clear-outline" title={`Pembatalan Jadwal ${stageDisplayLabel(stage.label)}`}>
       <View style={styles.detailGrid}>
         <DetailValue icon="document-text-outline" label="Alasan Pembatalan" value={schedule.cancellationReason} />
         <DetailValue icon="help-circle-outline" label="Tindakan Selanjutnya" value={schedule.cancellationAfterAction} />
@@ -203,8 +206,8 @@ function StageDetails({stage}: {stage: ApplicationStage}) {
   }), [stage.results, stage.schedules]);
 
   const latestOffering = stage.offerings[0];
-  const locked = stage.status === 'Terkunci';
-  const effectiveStatus = locked ? 'Terkunci' : latestOffering?.status ?? stage.status;
+  const locked = isLockedStatus(stage.status);
+  const effectiveStatus = locked ? AUTO_CLOSED_LABEL : latestOffering?.status ?? stage.status;
   const effectiveNote = latestOffering?.note ?? stage.note;
   const effectiveDate = latestOffering?.updatedAt ?? latestOffering?.createdAt ?? stageDate(stage);
   const tone = statusTone(effectiveStatus);
@@ -216,7 +219,7 @@ function StageDetails({stage}: {stage: ApplicationStage}) {
           <View style={styles.stageDetailIcon}>
             <Ionicons name={locked ? 'lock-closed-outline' : isTerminal(stage) ? 'flag-outline' : 'ellipse-outline'} size={18} color={APPLICATION_COLORS.blue} />
           </View>
-          <Text style={styles.stageDetailTitle}>{stage.label}</Text>
+          <Text style={styles.stageDetailTitle}>{stageDisplayLabel(stage.label)}</Text>
         </View>
         <View style={styles.stageDetailStatusBlock}>
           <View style={[styles.statusPill, {backgroundColor: tone.background}]}>
@@ -324,7 +327,7 @@ export function ApplicationRecruitmentProgress({stages, currentStageIndex, inter
                 ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Lihat tahap ${stage.label}`}
+                  accessibilityLabel={`Lihat tahap ${stageDisplayLabel(stage.label)}`}
                   accessibilityState={{disabled: !enabled, selected}}
                   disabled={!enabled}
                   onPress={() => setSelectedStageKey(`${stage.value}-${stage.index}`)}
@@ -341,14 +344,14 @@ export function ApplicationRecruitmentProgress({stages, currentStageIndex, inter
                 >
                   {completed ? <Ionicons name="checkmark" size={15} color="white" /> : null}
                   {active && terminalFailure ? <Ionicons name="close" size={15} color="white" /> : null}
-                  {active && stage.status === 'Terkunci'
+                  {active && isLockedStatus(stage.status)
                     ? <Ionicons name="lock-closed" size={13} color="white" />
                     : (active && !terminalFailure) || terminalSource ? <View style={styles.progressCurrentDot} /> : null}
                 </Pressable>
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Buka detail tahap ${stage.label}`}
+                accessibilityLabel={`Buka detail tahap ${stageDisplayLabel(stage.label)}`}
                 accessibilityState={{disabled: !enabled, selected}}
                 disabled={!enabled}
                 onPress={() => setSelectedStageKey(`${stage.value}-${stage.index}`)}
@@ -359,10 +362,10 @@ export function ApplicationRecruitmentProgress({stages, currentStageIndex, inter
                   enabled && styles.progressLabelReached,
                   selected && enabled && styles.progressLabelSelected,
                 ]}>
-                  {stage.label}
+                  {stageDisplayLabel(stage.label)}
                 </Text>
                 <Text style={styles.progressStatus}>
-                  {hiredSourceCompleted ? 'Completed' : stage.status || (completed ? 'Completed' : active ? 'In Progress' : 'Belum dimulai')}
+                  {hiredSourceCompleted ? 'Completed' : isLockedStatus(stage.status) ? AUTO_CLOSED_LABEL : stage.status || (completed ? 'Completed' : active ? 'In Progress' : 'Belum dimulai')}
                 </Text>
               </Pressable>
             </View>

@@ -73,6 +73,18 @@ const model: ApplicationCardModel = {
 };
 
 describe('ApplicationCard', () => {
+  it('membedakan penutupan otomatis dari penutupan biasa', () => {
+    const card = (state: 'locked' | 'closed') => (
+      <ApplicationCard model={{...model, application: {...model.application!, state}}} onOpen={jest.fn()} />
+    );
+    const screen = render(card('locked'));
+    expect(screen.getByText('Ditutup Otomatis')).toBeTruthy();
+    expect(screen.getByText(/karena Anda telah diterima di posisi lain/)).toBeTruthy();
+    screen.rerender(card('closed'));
+    expect(screen.getByText('Proses Ditutup')).toBeTruthy();
+    expect(screen.queryByText(/karena Anda telah diterima di posisi lain/)).toBeNull();
+  });
+
   it('menampilkan metadata, status, timeline, dan membuka detail', () => {
     const onOpen = jest.fn();
     const screen = render(<ApplicationCard model={model} onOpen={onOpen} />);

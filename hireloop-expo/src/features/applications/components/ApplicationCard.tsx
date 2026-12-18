@@ -8,6 +8,7 @@ import {
   APPLICATION_COLORS,
   APPLICATION_FONTS,
   applicationShadow,
+  AUTO_CLOSED_REASON,
   applicationStatePresentation,
   formatApplicationDate,
 } from './applications.ui';
@@ -86,6 +87,10 @@ export function ApplicationCard({model, onOpen, onCompleteRequirements}: {
         </View>
       )}
 
+      {!savedOnly && application?.state === 'locked' && (
+        <Text style={styles.autoClosedReason}>{AUTO_CLOSED_REASON}</Text>
+      )}
+
       {!savedOnly && application && !application.isTemporary && (
         <View style={styles.timelineWrap}>
           <ApplicationHorizontalTimeline stages={application.stages} />
@@ -132,6 +137,7 @@ const styles = StyleSheet.create({
   metadataGrid: {marginTop: 15, gap: 8},
   metadataRow: {minHeight: 19, flexDirection: 'row', alignItems: 'flex-start', gap: 8},
   metadataText: {flex: 1, minWidth: 0, fontFamily: APPLICATION_FONTS.regular, fontSize: 10.5, lineHeight: 17, color: APPLICATION_COLORS.body},
+  autoClosedReason: {fontFamily: APPLICATION_FONTS.semibold, fontSize: 11, lineHeight: 16, marginTop: 8, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: '#BAE6FD', backgroundColor: '#F0F9FF', color: '#075985'},
   eventPill: {alignSelf: 'flex-start', maxWidth: '100%', marginTop: 13, borderRadius: 15, backgroundColor: '#EAF2FF', paddingHorizontal: 11, paddingVertical: 6},
   eventText: {fontFamily: APPLICATION_FONTS.semibold, fontSize: 9.5, lineHeight: 14, color: APPLICATION_COLORS.blue},
   canceledEvent: {backgroundColor: '#FFECEF'},

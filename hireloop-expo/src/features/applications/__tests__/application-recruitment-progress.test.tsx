@@ -77,6 +77,13 @@ const stages: ApplicationStage[] = [
 ];
 
 describe('ApplicationRecruitmentProgress', () => {
+  it.each(['Locked', 'Terkunci'])('menampilkan %s sebagai Ditutup Otomatis', status => {
+    const current = {...stages[1], isCurrent: true, status};
+    const screen = render(<ApplicationRecruitmentProgress stages={[current]} />);
+    expect(screen.getAllByText('Ditutup Otomatis')).toHaveLength(2);
+    expect(screen.queryByText(status)).toBeNull();
+  });
+
   it('menampilkan detail tahap aktif dan mengganti card saat bullet yang tercapai ditekan', () => {
     const screen = render(<ApplicationRecruitmentProgress stages={stages} currentStageIndex={1} />);
 

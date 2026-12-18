@@ -40,6 +40,8 @@ import {
   APPLICATION_COLORS,
   APPLICATION_FONTS,
   applicationShadow,
+  AUTO_CLOSED_LABEL,
+  AUTO_CLOSED_REASON,
   applicationStatePresentation,
   formatApplicationDate,
 } from '../components/applications.ui';
@@ -92,7 +94,7 @@ function SummaryRow({icon, children}: {icon: keyof typeof Ionicons.glyphMap; chi
 
 function statusHeroCopy(application: CandidateApplication) {
   switch (application.state) {
-    case 'locked': return {icon: 'lock-closed-outline' as const, title: 'Terkunci (Diterima di Posisi Lain)', subtitle: 'Proses seleksi untuk posisi ini berhenti. Anda tetap dapat melihat riwayat lamaran.'};
+    case 'locked': return {icon: 'lock-closed-outline' as const, title: AUTO_CLOSED_LABEL, subtitle: AUTO_CLOSED_REASON};
     case 'applied': return {icon: 'checkmark-circle-outline' as const, title: 'Lamaran berhasil dikirim', subtitle: 'Tim rekrutmen akan meninjau lamaran Anda.'};
     case 'hired': return {icon: 'ribbon-outline' as const, title: 'Selamat, Anda diterima', subtitle: 'Periksa informasi lanjutan dari tim rekrutmen.'};
     case 'rejected': return {icon: 'close-circle-outline' as const, title: 'Lamaran telah berakhir', subtitle: 'Lamaran belum dapat dilanjutkan pada tahap ini.'};
@@ -352,7 +354,7 @@ export function ApplicationDetailScreen({source, id, applicationId, openRequirem
               </Pressable>
               {requirementsOpen && (jobError || requirementsProfileError) ? (
                 <View style={styles.partialError}>
-                  <Ionicons name="information-circle-outline" size={19} color="#A96C00" />
+                    <Ionicons name="information-circle-outline" size={19} color="#A96C00" />
                   <Text style={styles.partialErrorText}>
                     {jobError ? 'Persyaratan lowongan belum dapat dimuat.' : 'Data profil belum dapat dimuat.'} Ketuk Lengkapi Persyaratan untuk mencoba lagi.
                   </Text>
@@ -365,7 +367,7 @@ export function ApplicationDetailScreen({source, id, applicationId, openRequirem
             <Text style={styles.sectionTitle}>Tahapan Proses Rekrutmen</Text>
             {!!processError && (
               <View style={styles.partialError}>
-                <Ionicons name="information-circle-outline" size={19} color="#A96C00" />
+                  <Ionicons name="information-circle-outline" size={19} color="#A96C00" />
                 <Text style={styles.partialErrorText}>{processError}</Text>
                 <Pressable accessibilityRole="button" onPress={() => void processQuery.refetch()}><Text style={styles.retryText}>Coba lagi</Text></Pressable>
               </View>
@@ -386,15 +388,17 @@ export function ApplicationDetailScreen({source, id, applicationId, openRequirem
             <View style={[styles.infoRow, compact && styles.infoRowCompact]}><Text style={styles.infoLabel}>Tanggal melamar</Text><Text style={[styles.infoValue, compact && styles.infoValueCompact]}>{formatApplicationDate(application.submittedAt)}</Text></View>
             <View style={[styles.infoRow, compact && styles.infoRowCompact]}><Text style={styles.infoLabel}>Penutupan lowongan</Text><Text style={[styles.infoValue, compact && styles.infoValueCompact]}>{job.closingDate ? formatApplicationDate(job.closingDate, false) : '-'}</Text></View>
             <View style={[styles.infoRow, compact && styles.infoRowCompact]}><Text style={styles.infoLabel}>Terakhir diperbarui</Text><Text style={[styles.infoValue, compact && styles.infoValueCompact]}>{formatApplicationDate(application.updatedAt)}</Text></View>
-            <View style={styles.infoBanner}>
-              <Ionicons name="information-circle-outline" size={19} color={APPLICATION_COLORS.blue} />
-              <Text style={styles.infoBannerText}>Penutupan lowongan tidak otomatis membatalkan lamaran. Status proses mengikuti data rekrutmen HireLoop.</Text>
-            </View>
+            {application.state !== 'locked' && (
+              <View style={styles.infoBanner}>
+                <Ionicons name="information-circle-outline" size={19} color={APPLICATION_COLORS.blue} />
+                <Text style={styles.infoBannerText}>Penutupan lowongan tidak otomatis membatalkan lamaran. Status proses mengikuti data rekrutmen HireLoop.</Text>
+              </View>
+            )}
           </View>
 
           {!!jobError && (
             <View style={styles.partialError}>
-              <Ionicons name="information-circle-outline" size={19} color="#A96C00" />
+                <Ionicons name="information-circle-outline" size={19} color="#A96C00" />
               <Text style={styles.partialErrorText}>Detail pekerjaan belum dapat dimuat: {jobError}</Text>
               <Pressable accessibilityRole="button" onPress={() => void jobQuery.refetch()}><Text style={styles.retryText}>Coba lagi</Text></Pressable>
             </View>

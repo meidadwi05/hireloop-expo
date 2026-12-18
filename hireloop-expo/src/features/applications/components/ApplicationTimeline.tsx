@@ -3,7 +3,7 @@ import React, {useState} from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
 
 import type {ApplicationStage} from '../applications.types';
-import {APPLICATION_COLORS, APPLICATION_FONTS, formatApplicationDate} from './applications.ui';
+import {APPLICATION_COLORS, APPLICATION_FONTS, formatApplicationDate, stageDisplayLabel} from './applications.ui';
 
 function stageTone(stage: ApplicationStage) {
   const terminal = ['canceled', 'rejected'].includes(stage.value.toLowerCase());
@@ -34,7 +34,7 @@ export function ApplicationHorizontalTimeline({stages}: {stages: ApplicationStag
                     : null}
             </View>
             <Text numberOfLines={2} style={[styles.horizontalLabel, (stage.isCurrent || stage.isCompleted) && styles.reachedLabel]}>
-              {stage.label}
+              {stageDisplayLabel(stage.label)}
             </Text>
           </View>
         );
@@ -76,7 +76,7 @@ export function ApplicationVerticalTimeline({stages}: {stages: ApplicationStage[
               </View>
             </View>
             <View style={styles.verticalCopy}>
-              <Text style={styles.verticalTitle}>{stage.label}</Text>
+              <Text style={styles.verticalTitle}>{stageDisplayLabel(stage.label)}</Text>
               <Text style={[styles.verticalDescription, stage.isCurrent && styles.currentDescription]}>
                 {stage.note || (stage.isCurrent ? 'Tahap saat ini' : stage.isCompleted ? 'Tahap selesai' : 'Belum dimulai')}
               </Text>

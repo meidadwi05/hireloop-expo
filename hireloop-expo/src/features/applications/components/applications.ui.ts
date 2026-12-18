@@ -32,6 +32,17 @@ export const applicationShadow = {
   elevation: 2,
 };
 
+export const AUTO_CLOSED_LABEL = 'Ditutup Otomatis';
+export const AUTO_CLOSED_REASON = 'Ditutup otomatis karena Anda telah diterima di posisi lain.';
+
+export function isLockedStatus(text?: string | null) {
+  return /^(locked|terkunci)(\s*\(.*\))?$/i.test(text?.trim() ?? '');
+}
+
+export function stageDisplayLabel(label: string) {
+  return isLockedStatus(label) ? AUTO_CLOSED_LABEL : label;
+}
+
 export function applicationStatePresentation(state: ApplicationUiState, currentStage: string) {
   switch (state) {
     case 'applied': return {label: 'Applied', color: APPLICATION_COLORS.blue, background: '#EAF2FF'};
@@ -39,8 +50,8 @@ export function applicationStatePresentation(state: ApplicationUiState, currentS
     case 'hired': return {label: 'Hired', color: APPLICATION_COLORS.green, background: '#E7F9F1'};
     case 'rejected': return {label: 'Rejected', color: APPLICATION_COLORS.red, background: '#FFECEF'};
     case 'canceled': return {label: 'Dibatalkan', color: APPLICATION_COLORS.red, background: '#FFECEF'};
-    case 'locked': return {label: 'Terkunci', color: '#92400E', background: '#FEF3C7'};
-    case 'closed': return {label: 'Ditutup', color: '#718097', background: '#EFF2F6'};
+    case 'locked': return {label: AUTO_CLOSED_LABEL, color: '#718097', background: '#EFF2F6'};
+    case 'closed': return {label: 'Proses Ditutup', color: '#718097', background: '#EFF2F6'};
     case 'temporary': return {label: 'Lengkapi Persyaratan', color: '#C57E00', background: '#FFF7DF'};
     case 'transferred': return {label: 'Dialihkan', color: APPLICATION_COLORS.purple, background: '#F3EEFF'};
   }

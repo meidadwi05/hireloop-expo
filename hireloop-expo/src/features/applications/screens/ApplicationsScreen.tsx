@@ -44,8 +44,8 @@ const STATUS_OPTIONS: DropdownOption[] = [
   {value: 'hired', label: 'Hired'},
   {value: 'rejected', label: 'Rejected'},
   {value: 'canceled', label: 'Canceled'},
-  {value: 'closed', label: 'Closed'},
-  {value: 'locked', label: 'Terkunci'},
+  {value: 'closed', label: 'Ditutup'},
+
 ];
 
 const SORT_OPTIONS: DropdownOption[] = [
@@ -185,7 +185,8 @@ export function ApplicationsScreen() {
     const keyword = search.trim().toLowerCase();
 
     return appliedModels
-      .filter(model => filter === 'all' || model.application?.state === filter)
+      .filter(model => filter === 'all' || model.application?.state === filter
+        || (filter === 'closed' && model.application?.state === 'locked'))
       .filter(model => !keyword || [model.job.title, model.job.company, model.job.location]
         .some(value => value.toLowerCase().includes(keyword)))
       .sort((left, right) => {
