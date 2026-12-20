@@ -100,7 +100,7 @@ export function RecruitmentCarousel() {
             onPress={() => setIndex(i)}
             style={styles.target}
           >
-            <View style={[styles.dot, i === index && styles.selected]} />
+            <View testID="carousel-dot" style={[styles.dot, i === index && styles.selected]} />
           </Pressable>
         ))}
       </View>
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   frame: {width: '100%', aspectRatio: 3, overflow: 'hidden', borderRadius: 14, backgroundColor: '#00554C', touchAction: 'pan-y'},
   image: {width: '100%', height: '100%'},
   controls: {position: 'absolute', bottom: 0, alignSelf: 'center', flexDirection: 'row'},
-  target: {width: 26, height: 24, alignItems: 'center', justifyContent: 'center'},
+  target: {width: 14, height: 24, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4},
   dot: {width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)'},
-  selected: {width: 21, backgroundColor: 'white'},
+  selected: {borderColor: 'white', backgroundColor: 'white'},
 });

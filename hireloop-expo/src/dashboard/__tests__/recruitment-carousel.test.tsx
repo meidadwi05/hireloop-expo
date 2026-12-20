@@ -9,6 +9,16 @@ jest.mock('expo-router', () => ({
 }));
 
 describe('RecruitmentCarousel', () => {
+  it('menampilkan aset utuh dan menjaga ukuran titik aktif sama dengan titik lain', () => {
+    const screen = render(<RecruitmentCarousel />);
+    const frame = screen.getByTestId('recruitment-carousel');
+    expect(frame).toHaveStyle({aspectRatio: 3});
+    expect(screen.queryByText(/Rekrutmen di HireLoop/)).toBeNull();
+    const dots = screen.getAllByTestId('carousel-dot');
+    expect(dots).toHaveLength(4);
+    dots.forEach(dot => expect(dot).toHaveStyle({width: 7, height: 7}));
+  });
+
   const original = AppState.currentState;
   beforeEach(() => {
     jest.useFakeTimers();
