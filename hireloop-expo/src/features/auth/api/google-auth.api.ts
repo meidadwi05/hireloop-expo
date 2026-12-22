@@ -6,16 +6,16 @@ import {
 import type {AuthClientType} from './auth.api';
 
 export const googleAuthApi = {
-  async getAuthorizationUrl(returnUrl: string, clientType: AuthClientType): Promise<string> {
+  async getAuthorizationUrl(returnUrl: string, clientType: AuthClientType, remember = false): Promise<string> {
     const response = await httpClient.get('/google/mobile/redirect', {
-      params: {return_url: returnUrl, client_type: clientType},
+      params: {return_url: returnUrl, client_type: clientType, remember: remember ? 1 : 0},
     });
 
     return googleAuthorizationResponseSchema.parse(response.data).url;
   },
 
-  async exchangeCode(code: string): Promise<string> {
+  async exchangeCode(code: string) {
     const response = await httpClient.post('/google/mobile/exchange', {code});
-    return googleExchangeResponseSchema.parse(response.data).token;
+    return googleExchangeResponseSchema.parse(response.data);
   },
 };

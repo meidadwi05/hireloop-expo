@@ -59,27 +59,28 @@ async function establishCandidateSession(token: string, persistent: boolean): Pr
     }
     return user;
   } catch (error) {
-    await clearTokenSafely();
+    if (!persistent || error instanceof AuthFlowError) await clearTokenSafely();
     throw error instanceof AuthFlowError ? error : new AuthFlowError('current-user', error);
   }
 }
 
 export const authApi = {
   async login(input: LoginInput): Promise<CandidateUser> {
-    let token: string;
+    let session: ReturnType<typeof loginResponseSchema.parse>;
 
     try {
       const response = await httpClient.post('/login', {
         email: input.email.trim().toLowerCase(),
         password: input.password,
+        remember: input.remember,
         client_type: AUTH_CLIENT_TYPE,
       });
-      token = loginResponseSchema.parse(response.data).token;
+      session = loginResponseSchema.parse(response.data);
     } catch (error) {
       throw new AuthFlowError('login', error);
     }
 
-    return establishCandidateSession(token, input.remember);
+    return establishCandidateSession(session.token, session.remember);
   },
 
   establishCandidateSession,
@@ -118,10 +119,11 @@ export const authApi = {
     const response = await httpClient.post('/verify-otp', {
       email: email.trim().toLowerCase(),
       code: code.trim(),
+      remember: false,
       client_type: AUTH_CLIENT_TYPE,
     });
     const result = verifyOtpResponseSchema.parse(response.data);
-    await tokenStorage.set(result.token, true);
+    await tokenStorage.set(result.token, result.remember);
   },
 
   async resendRegistrationOtp(email: string): Promise<string | undefined> {

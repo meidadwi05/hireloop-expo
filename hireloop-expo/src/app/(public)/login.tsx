@@ -24,7 +24,7 @@ export default function LoginRoute() {
   const googleSubmittingRef = useRef(false);
 
   const submit = async () => {
-    if (submittingRef.current) return;
+    if (submittingRef.current || googleSubmittingRef.current) return;
 
     const nextErrors = {
       email: validEmail(email) ? undefined : 'Masukkan alamat email yang valid.',
@@ -58,7 +58,7 @@ export default function LoginRoute() {
     setGoogleLoading(true);
     setNotice('');
     try {
-      const completed = await loginWithGoogle();
+      const completed = await loginWithGoogle(remember);
       if (!completed) return;
       router.replace('/');
     } catch (error) {

@@ -1,7 +1,23 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import {Platform} from 'react-native';
 
 const TOKEN_KEY = 'hireloop_candidate_token';
+const INSTALL_KEY = 'hireloop_install_initialized';
+let initialization: Promise<void> | undefined;
+
+async function initializeKeychain() {
+  if (Platform.OS !== 'ios') return;
+  initialization ??= (async () => {
+    if (await AsyncStorage.getItem(INSTALL_KEY)) return;
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await AsyncStorage.setItem(INSTALL_KEY, '1');
+  })().catch(error => {
+    initialization = undefined;
+    throw error;
+  });
+  await initialization;
+}
 
 let memoryToken: string | null = null;
 let memoryPersistent: boolean | null = null;
@@ -16,6 +32,7 @@ function getWebStorage(): Storage | null {
 
 export const tokenStorage = {
   async get(): Promise<string | null> {
+    await initializeKeychain();
     if (memoryToken) {
       return memoryToken;
     }
@@ -30,6 +47,7 @@ export const tokenStorage = {
   },
 
   async set(token: string, persistent = true): Promise<void> {
+    await initializeKeychain();
     memoryToken = token;
     memoryPersistent = persistent;
 

@@ -1,3 +1,4 @@
+import {Alert, Button, Text, View} from 'react-native';
 import {useQueryClient} from '@tanstack/react-query';
 import React, {createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState} from 'react';
 
@@ -20,7 +21,7 @@ type AuthContextValue = {
   status: AuthStatus;
   user: CandidateUser | null;
   login: (input: LoginInput) => Promise<void>;
-  loginWithGoogle: () => Promise<boolean>;
+  loginWithGoogle: (remember: boolean) => Promise<boolean>;
   completeGoogleLogin: (code: string) => Promise<void>;
   finishPasswordChange: () => Promise<void>;
   logout: () => Promise<void>;
@@ -33,10 +34,12 @@ export function AuthProvider({children}: PropsWithChildren) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<CandidateUser | null>(null);
+  const [retry, setRetry] = useState(false);
   const authenticatedUserId = user?.id;
   const pushReady = user?.onboarding_finished === true;
 
   const clearSession = useCallback(() => {
+    setRetry(false);
     clearLocalPushToken();
     setUser(null);
     setStatus('unauthenticated');
@@ -44,28 +47,36 @@ export function AuthProvider({children}: PropsWithChildren) {
   }, [queryClient]);
 
   const refreshUser = useCallback(async () => {
-    const token = await tokenStorage.get();
-    if (!token) {
-      clearSession();
-      return null;
-    }
-
     try {
+      if (!(await tokenStorage.get())) {
+        clearSession();
+        return null;
+      }
       const nextUser = await authApi.getCurrentUser();
-      if (!nextUser.roles.includes('user')) throw new Error('Akun ini bukan akun kandidat.');
+      if (!nextUser.roles.includes('user')) {
+        await tokenStorage.remove();
+        clearSession();
+        return null;
+      }
+      setRetry(false);
       setUser(nextUser);
       setStatus('authenticated');
       return nextUser;
     } catch {
-      await tokenStorage.remove();
-      clearSession();
+      // The interceptor handles rejected tokens. Keep transient failures retryable.
+      setRetry(true);
       return null;
     }
   }, [clearSession]);
 
   useEffect(() => {
     void Promise.resolve().then(refreshUser);
-    return subscribeUnauthorized(clearSession);
+    return subscribeUnauthorized(replaced => {
+      clearSession();
+      Alert.alert('Sesi berakhir', replaced
+        ? 'Akun Anda masuk di perangkat mobile lain. Silakan masuk kembali.'
+        : 'Silakan masuk kembali untuk melanjutkan.');
+    });
   }, [clearSession, refreshUser]);
 
   useEffect(() => {
@@ -117,10 +128,10 @@ export function AuthProvider({children}: PropsWithChildren) {
     }
   }, []);
 
-  const loginWithGoogle = useCallback(async () => {
+  const loginWithGoogle = useCallback(async (remember: boolean) => {
     setStatus('authenticating');
     try {
-      const result = await startGoogleLogin();
+      const result = await startGoogleLogin(remember);
       if (result.status === 'redirecting') return false;
       if (result.status === 'cancelled') {
         setStatus('unauthenticated');
@@ -156,6 +167,17 @@ export function AuthProvider({children}: PropsWithChildren) {
     () => ({status, user, login, loginWithGoogle, completeGoogleLogin, finishPasswordChange, logout, refreshUser}),
     [status, user, login, loginWithGoogle, completeGoogleLogin, finishPasswordChange, logout, refreshUser],
   );
+  if (retry && status === 'loading') {
+    return (
+      <View style={{flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: '#fff'}}>
+        <Text>Sesi belum dapat diperiksa. Periksa koneksi internet Anda.</Text>
+        <Button title="Coba lagi" onPress={() => {
+          setRetry(false);
+          void refreshUser();
+        }} />
+      </View>
+    );
+  }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

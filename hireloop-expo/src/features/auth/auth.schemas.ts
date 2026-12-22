@@ -50,6 +50,7 @@ export const candidateUserSchema = z.object({
 export const loginResponseSchema = z.object({
   success: z.boolean(),
   token: z.string().min(1),
+  remember: z.boolean().default(false),
 });
 
 export const googleAuthorizationResponseSchema = z.object({
@@ -60,6 +61,7 @@ export const googleAuthorizationResponseSchema = z.object({
 export const googleExchangeResponseSchema = z.object({
   success: z.literal(true),
   token: z.string().min(1),
+  remember: z.boolean().default(false),
 });
 
 export const authMessageResponseSchema = z.object({
@@ -69,6 +71,7 @@ export const authMessageResponseSchema = z.object({
 
 export const verifyOtpResponseSchema = authMessageResponseSchema.extend({
   token: z.string().min(1),
+  remember: z.boolean().default(false),
 });
 
 export const currentUserResponseSchema = z.object({

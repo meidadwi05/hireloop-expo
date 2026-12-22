@@ -46,7 +46,7 @@ describe('authApi', () => {
   });
 
   it('stores the token, verifies /auth/me, and returns a candidate', async () => {
-    post.mockResolvedValue({data: {success: true, token: 'candidate-token'}});
+    post.mockResolvedValue({data: {success: true, remember: true, token: 'candidate-token'}});
     get.mockResolvedValue({data: {success: true, data: candidate}});
 
     await expect(authApi.login({
@@ -58,6 +58,7 @@ describe('authApi', () => {
     expect(post).toHaveBeenCalledWith('/login', {
       email: 'andi@example.com',
       password: 'secret',
+      remember: true,
       client_type: 'mobile',
     });
     expect(setToken).toHaveBeenCalledWith('candidate-token', true);
@@ -66,7 +67,7 @@ describe('authApi', () => {
   });
 
   it('normalizes a new professional candidate before routing after login', async () => {
-    post.mockResolvedValue({data: {success: true, token: 'candidate-token'}});
+    post.mockResolvedValue({data: {success: true, remember: true, token: 'candidate-token'}});
     get.mockResolvedValue({
       data: {
         success: true,
@@ -98,7 +99,7 @@ describe('authApi', () => {
   });
 
   it('removes the token and identifies a failure from /auth/me', async () => {
-    post.mockResolvedValue({data: {success: true, token: 'candidate-token'}});
+    post.mockResolvedValue({data: {success: true, remember: false, token: 'candidate-token'}});
     get.mockRejectedValue(new Error('unauthenticated'));
 
     await expect(authApi.login({
@@ -110,7 +111,7 @@ describe('authApi', () => {
   });
 
   it('rejects an authenticated account without the candidate role', async () => {
-    post.mockResolvedValue({data: {success: true, token: 'candidate-token'}});
+    post.mockResolvedValue({data: {success: true, remember: true, token: 'candidate-token'}});
     get.mockResolvedValue({
       data: {success: true, data: {...candidate, role: 'HRD', roles: ['HRD']}},
     });
@@ -129,11 +130,12 @@ describe('authApi', () => {
     await authApi.verifyRegistrationOtp(' ANDI@EXAMPLE.COM ', ' 123456 ');
 
     expect(post).toHaveBeenCalledWith('/verify-otp', {
+      remember: false,
       email: 'andi@example.com',
       code: '123456',
       client_type: 'mobile',
     });
-    expect(setToken).toHaveBeenCalledWith('registration-token', true);
+    expect(setToken).toHaveBeenCalledWith('registration-token', false);
   });
 
   it('requests the Expo reset-password flow as a mobile client', async () => {
@@ -221,6 +223,7 @@ describe('authApi', () => {
     expect(get).toHaveBeenCalledWith('/google/mobile/redirect', {
       params: {
         return_url: 'https://pwa.example/auth/google/callback',
+        remember: 0,
         client_type: 'mobile',
       },
     });

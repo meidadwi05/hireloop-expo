@@ -33,7 +33,7 @@ export function parseGoogleCallbackUrl(url: string): string {
   return code;
 }
 
-export async function startGoogleLogin(): Promise<GoogleLoginResult> {
+export async function startGoogleLogin(remember = false): Promise<GoogleLoginResult> {
   if (Platform.OS !== 'web' && Constants.appOwnership === 'expo') {
     throw new AuthFlowError('google-browser', new Error('expo-go-unsupported'));
   }
@@ -42,7 +42,7 @@ export async function startGoogleLogin(): Promise<GoogleLoginResult> {
   let authorizationUrl: string;
 
   try {
-    authorizationUrl = await googleAuthApi.getAuthorizationUrl(returnUrl, AUTH_CLIENT_TYPE);
+    authorizationUrl = await googleAuthApi.getAuthorizationUrl(returnUrl, AUTH_CLIENT_TYPE, remember);
   } catch (error) {
     throw new AuthFlowError('google-start', error);
   }
@@ -72,14 +72,14 @@ export function completeGoogleLogin(code: string): Promise<CandidateUser> {
   if (activeCompletion?.code === code) return activeCompletion.promise;
 
   const promise = (async () => {
-    let token: string;
+    let session: Awaited<ReturnType<typeof googleAuthApi.exchangeCode>>;
     try {
-      token = await googleAuthApi.exchangeCode(code);
+      session = await googleAuthApi.exchangeCode(code);
     } catch (error) {
       throw new AuthFlowError('google-exchange', error);
     }
 
-    return authApi.establishCandidateSession(token, true);
+    return authApi.establishCandidateSession(session.token, session.remember);
   })();
 
   activeCompletion = {code, promise};
