@@ -66,6 +66,30 @@ describe('authApi', () => {
     expect(removeToken).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])('sends remember=%s and respects a temporary server session', async remember => {
+    post.mockResolvedValue({data: {success: true, token: 'temporary', remember: false}});
+    get.mockResolvedValue({data: {success: true, data: candidate}});
+    await authApi.login({email: 'andi@example.com', password: 'secret', remember});
+    expect(post).toHaveBeenCalledWith('/login', expect.objectContaining({remember}));
+    expect(setToken).toHaveBeenCalledWith('temporary', false);
+  });
+
+  it('forwards Google opt-in and reads the preference from the exchange', async () => {
+    get.mockResolvedValue({data: {success: true, url: 'https://accounts.google.com'}});
+    await googleAuthApi.getAuthorizationUrl('hireloop://callback', 'mobile', true);
+    expect(get).toHaveBeenCalledWith('/google/mobile/redirect', {
+      params: {return_url: 'hireloop://callback', client_type: 'mobile', remember: 1},
+    });
+    post.mockResolvedValue({data: {success: true, token: 'google', remember: false}});
+    await expect(googleAuthApi.exchangeCode('code')).resolves.toMatchObject({remember: false});
+  });
+
+  it('clears local storage even if logout is offline', async () => {
+    post.mockRejectedValueOnce(new Error('offline'));
+    await expect(authApi.logout()).rejects.toThrow('offline');
+    expect(removeToken).toHaveBeenCalledTimes(1);
+  });
+
   it('normalizes a new professional candidate before routing after login', async () => {
     post.mockResolvedValue({data: {success: true, remember: true, token: 'candidate-token'}});
     get.mockResolvedValue({

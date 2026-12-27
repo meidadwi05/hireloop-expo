@@ -67,6 +67,9 @@ describe('card upload identitas onboarding', () => {
     expect(screen.getByTestId('profile-photo-card')).toBeTruthy();
     expect(screen.getByText('Foto Profil')).toBeTruthy();
     expect(screen.getByText('Ambil Foto Profil')).toBeTruthy();
+    expect(screen.getByText('Isi data diri otomatis dari foto KTP')).toBeTruthy();
+    expect(screen.getByText('Pas foto akan digunakan pada profil Anda. Harap menggunakan background polos dengan baju formal.')).toBeTruthy();
+    expect(screen.getAllByText('JPG, JPEG, PNG, atau WebP · maksimal 7 MB')).toHaveLength(2);
     expect(screen.getByTestId('avatar-photo-trigger')).toBeTruthy();
     expect(screen.queryByText('Pilih dari Galeri')).toBeNull();
     expect(screen.getByTestId('personal-information-card')).toBeTruthy();

@@ -4,6 +4,8 @@ import React from 'react';
 import LoginPage from '../login';
 import {LOGIN_WELCOME_GRADIENT_COLORS} from '../components/gradient-welcome.constants';
 
+jest.mock('@expo/vector-icons/Ionicons', () => jest.requireActual('react-native').View);
+
 const baseProps = {
   email: '',
   password: '',
@@ -48,6 +50,20 @@ describe('LoginPage', () => {
     expect(screen.queryByText(/API KANDIDAT/i)).toBeNull();
     expect(screen.queryByText(/LARAVEL SANCTUM/i)).toBeNull();
     expect(screen.queryByText(/Lihat onboarding/i)).toBeNull();
+  });
+
+  it.each([true, false])('toggles the remember checkbox from %s', remember => {
+    const screen = render(<LoginPage {...baseProps} remember={remember} />);
+    fireEvent.press(screen.getByRole('checkbox', {checked: remember}));
+    expect(baseProps.onRememberChange).toHaveBeenCalledWith(!remember);
+  });
+
+  it('blocks both login actions during email submission', () => {
+    const screen = render(<LoginPage {...baseProps} loading />);
+    fireEvent.press(screen.getByText('Menghubungkan...'));
+    fireEvent.press(screen.getByText('Masuk dengan Google'));
+    expect(baseProps.onLogin).not.toHaveBeenCalled();
+    expect(baseProps.onGoogleLogin).not.toHaveBeenCalled();
   });
 
   it('mempertahankan aksi login Google dan registrasi', () => {

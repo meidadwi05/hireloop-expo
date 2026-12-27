@@ -31,7 +31,7 @@ export function LegalDocumentScreen({kind}: {kind: LegalDocumentKind}) {
     queryFn: () => legalApi.getDocument(kind),
     staleTime: 30 * 60 * 1000,
   });
-  const entries = query.data ?? [];
+  const entries = useMemo(() => query.data ?? [], [query.data]);
   const header = useMemo(() => entries.find(entry => entry.structure.toLowerCase() === 'header') ?? entries[0], [entries]);
   const sections = useMemo(() => entries.filter(entry => entry.id !== header?.id), [entries, header?.id]);
   const error = query.isError ? toAppApiError(query.error).message : null;

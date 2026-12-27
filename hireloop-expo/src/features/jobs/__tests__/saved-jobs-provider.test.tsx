@@ -34,7 +34,7 @@ const job: CandidateJobCard = {
   salary: 'Rp 8.000.000',
 };
 
-function wrapper({children}: PropsWithChildren) {
+function Wrapper({children}: PropsWithChildren) {
   const [client] = React.useState(() => new QueryClient({defaultOptions: {queries: {gcTime: Infinity}}}));
   return <QueryClientProvider client={client}><SavedJobsProvider>{children}</SavedJobsProvider></QueryClientProvider>;
 }
@@ -50,7 +50,7 @@ describe('SavedJobsProvider', () => {
     const saved = project('published');
     await AsyncStorage.setItem('hireloop:candidate:saved-jobs:v1', JSON.stringify([saved]));
     jest.mocked(jobsApi.detail).mockResolvedValue(project('selection_only'));
-    const {result} = renderHook(() => useSavedJobs(), {wrapper});
+    const {result} = renderHook(() => useSavedJobs(), {wrapper: Wrapper});
     await waitFor(() => expect(result.current.hydrated).toBe(true));
     expect(result.current.isSaved(saved.key)).toBe(true);
     expect(result.current.savedCount).toBe(0);
@@ -60,7 +60,7 @@ describe('SavedJobsProvider', () => {
   });
 
   it('menyimpan dan menghapus lowongan menggunakan key yang konsisten', async () => {
-    const {result} = renderHook(() => useSavedJobs(), {wrapper});
+    const {result} = renderHook(() => useSavedJobs(), {wrapper: Wrapper});
     await waitFor(() => expect(result.current.hydrated).toBe(true));
 
     act(() => result.current.toggleSaved(job));

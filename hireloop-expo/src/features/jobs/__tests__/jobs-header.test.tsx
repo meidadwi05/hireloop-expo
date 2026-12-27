@@ -18,12 +18,8 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
 });
 
 describe('JobsHeader', () => {
-  it('uses the Performance artwork with a safe back-button target', () => {
-    const screen = render(
-      <JobsHeader
-        containerWidth={390}
-      />,
-    );
+  it.each([320, 390, 430])('covers the header with right-aligned artwork at width %i', width => {
+    const screen = render(<JobsHeader containerWidth={width} />);
 
     const header = screen.getByTestId('jobs-header-background');
     const artwork = screen.getByTestId('jobs-header-artwork');
@@ -36,12 +32,13 @@ describe('JobsHeader', () => {
 
     expect(artwork.props.resizeMode).toBe('contain');
     expect(headerStyle.backgroundColor).toBe('#0044B9');
-    expect(headerStyle.height).toBeCloseTo(24 + (390 / (1983 / 416)), 1);
+    const expectedHeight = Math.max(24 + 72, width * 1.4 * 416 / 1983);
+    expect(headerStyle.height).toBeCloseTo(expectedHeight, 5);
     expect(contentStyle.paddingHorizontal).toBe(16);
-    expect(artworkStyle.top).toBe(24);
-    expect(artworkStyle.left).toBe(0);
-    expect(artworkStyle.width).toBe(390);
-    expect(artworkStyle.height).toBeCloseTo(390 / (1983 / 416), 5);
+    expect(artworkStyle.top).toBe(0);
+    expect(artworkStyle.left + artworkStyle.width).toBeCloseTo(width, 5);
+    expect(artworkStyle.width).toBeCloseTo(expectedHeight * 1983 / 416, 5);
+    expect(artworkStyle.height).toBeCloseTo(expectedHeight, 5);
     expect(backButtonStyle.height).toBe(44);
     expect(backButtonStyle.width).toBe(44);
     expect(backButtonStyle.overflow).toBe('visible');

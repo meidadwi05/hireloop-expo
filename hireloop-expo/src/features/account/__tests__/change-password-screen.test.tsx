@@ -1,6 +1,5 @@
 import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import React from 'react';
-import {Pressable, Text, View} from 'react-native';
 
 import {authApi} from '../../auth/api/auth.api';
 import {useAuth} from '../../auth/auth-provider';
@@ -10,25 +9,28 @@ import {ChangePasswordScreen} from '../screens/ChangePasswordScreen';
 
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 
-const replace = jest.fn();
-jest.mock('expo-router', () => ({router: {replace: (...args: unknown[]) => replace(...args)}}));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({router: {replace: (...args: unknown[]) => mockReplace(...args)}}));
 
 jest.mock('../../auth/api/auth.api', () => ({authApi: {forgotPassword: jest.fn()}}));
 jest.mock('../../auth/auth-provider', () => ({useAuth: jest.fn()}));
 jest.mock('../api/account.api', () => ({accountApi: {changePassword: jest.fn()}}));
 jest.mock('../../../shared/components/ActionFeedbackProvider', () => ({useActionFeedback: jest.fn()}));
-jest.mock('../../profile/components/profile-ui', () => ({
-  ProfileCard: ({children}: React.PropsWithChildren) => <View>{children}</View>,
-  ProfileHeader: ({title}: {title: string}) => <Text>{title}</Text>,
-  ProfilePage: ({children}: React.PropsWithChildren) => <View>{children}</View>,
-  PrimaryButton: ({disabled, label, onPress}: {disabled?: boolean; label: string; onPress: () => void}) => (
-    <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress}>
-      <Text>{label}</Text>
-    </Pressable>
-  ),
-  profileColors: {background: '#F4F7FB', blue: '#0F62FE', card: '#FFFFFF', ink: '#101828', muted: '#667085', navy: '#06264F', red: '#D92D20'},
-  profileFonts: {bold: 'System', medium: 'System', regular: 'System', semibold: 'System'},
-}));
+jest.mock('../../profile/components/profile-ui', () => {
+  const {Pressable, Text, View} = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    ProfileCard: ({children}: React.PropsWithChildren) => <View>{children}</View>,
+    ProfileHeader: ({title}: {title: string}) => <Text>{title}</Text>,
+    ProfilePage: ({children}: React.PropsWithChildren) => <View>{children}</View>,
+    PrimaryButton: ({disabled, label, onPress}: {disabled?: boolean; label: string; onPress: () => void}) => (
+      <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress}>
+        <Text>{label}</Text>
+      </Pressable>
+    ),
+    profileColors: {background: '#F4F7FB', blue: '#0F62FE', card: '#FFFFFF', ink: '#101828', muted: '#667085', navy: '#06264F', red: '#D92D20'},
+    profileFonts: {bold: 'System', medium: 'System', regular: 'System', semibold: 'System'},
+  };
+});
 
 const finishPasswordChange = jest.fn();
 const runAction = jest.fn();
@@ -84,7 +86,7 @@ describe('ChangePasswordScreen', () => {
       new_password_confirmation: 'NewHireloop1!',
     }));
     expect(finishPasswordChange).toHaveBeenCalledTimes(1);
-    expect(replace).toHaveBeenCalledWith('/(public)/login');
+    expect(mockReplace).toHaveBeenCalledWith('/(public)/login');
   });
 
   it('shows the backend current-password error on its field', async () => {

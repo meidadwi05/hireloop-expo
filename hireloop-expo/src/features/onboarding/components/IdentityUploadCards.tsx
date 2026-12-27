@@ -6,15 +6,9 @@ import {ActivityIndicator, Image, Pressable, StyleSheet, Text, View, useWindowDi
 import {toAppApiError} from '../../../core/api/api-error';
 import {ActionOverlayModal, type ActionOverlay} from '../../../shared/components/ActionOverlayModal';
 import {onboardingApi, type KtpExtractedData} from '../api/onboarding.api';
+import {MAX_PHOTO_MB, PHOTO_FORMATS, PhotoValidationError, photoUploadError, preparePhoto, type UploadTarget} from '../prepare-photo';
 
 const COLORS = {blue: '#087BFF', cyan: '#00D8F4', card: '#061D52', muted: '#B7C2D9', white: '#FFFFFF'} as const;
-const KTP_MAX_SIZE = 5 * 1024 * 1024;
-const AVATAR_MAX_SIZE = 2 * 1024 * 1024;
-type UploadTarget = 'ktp' | 'avatar';
-
-function imageName(asset: ImagePicker.ImagePickerAsset, target: UploadTarget) {
-  return asset.fileName || `${target}-${Date.now()}.${asset.mimeType === 'image/png' ? 'png' : 'jpg'}`;
-}
 
 function CameraAction({label, onPress, disabled, testID}: {label: string; onPress: () => void; disabled?: boolean; testID: string}) {
   return (
@@ -46,6 +40,7 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
   const [overlay, setOverlay] = useState<ActionOverlay | null>(null);
 
   const selectImage = async (target: UploadTarget, source: 'camera' | 'library') => {
+    let uploadStarted = false;
     try {
       if (source === 'camera') {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -58,21 +53,18 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
         mediaTypes: ['images'],
         allowsEditing: target === 'avatar',
         aspect: target === 'avatar' ? [1, 1] : undefined,
-        quality: target === 'ktp' ? 0.75 : 0.7,
+        quality: 1,
       };
       const result = source === 'camera'
         ? await ImagePicker.launchCameraAsync(options)
         : await ImagePicker.launchImageLibraryAsync(options);
       if (result.canceled) return;
       const asset = result.assets[0];
-      const limit = target === 'ktp' ? KTP_MAX_SIZE : AVATAR_MAX_SIZE;
-      if (asset.fileSize && asset.fileSize > limit) {
-        setOverlay({kind: 'error', title: 'File Terlalu Besar', message: `Ukuran foto ${target === 'ktp' ? 'KTP maksimal 5 MB' : 'profil maksimal 2 MB'}.`});
-        return;
-      }
-      const input = {uri: asset.uri, name: imageName(asset, target), mimeType: asset.mimeType || 'image/jpeg', file: asset.file ?? undefined};
       if (target === 'ktp') setKtpFeedback('');
       setUploading(target);
+      setOverlay({kind: 'loading', message: 'Menyiapkan foto...'});
+      const input = await preparePhoto(asset, target);
+      uploadStarted = true;
       setOverlay({kind: 'loading', message: target === 'ktp' ? 'Membaca dan memverifikasi data KTP...' : 'Mengunggah foto profil...'});
       if (target === 'ktp') {
         const uploaded = await onboardingApi.uploadKtp(input, ktpPath);
@@ -84,7 +76,11 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
         setOverlay({kind: 'success', title: 'Foto Profil Tersimpan', message: 'Foto profil berhasil diunggah.'});
       }
     } catch (error) {
-      setOverlay({kind: 'error', title: target === 'ktp' ? 'OCR KTP Gagal' : 'Unggah Foto Gagal', message: toAppApiError(error).message});
+      if (error instanceof PhotoValidationError) {
+        setOverlay({kind: 'error', title: error.title, message: error.message});
+        return;
+      }
+      setOverlay({kind: 'error', title: target === 'ktp' ? 'OCR KTP Gagal' : 'Unggah Foto Gagal', message: uploadStarted ? photoUploadError(target, error) : toAppApiError(error).message});
     } finally {
       setUploading(null);
     }
@@ -112,7 +108,7 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
               ? <Image source={{uri: ktpUrl}} resizeMode="contain" style={styles.ktpPreview} />
               : <View style={styles.identityIcon}><Ionicons name="card-outline" size={43} color="#8DBBFF" /></View>}
           <Text style={styles.dropTitle}>{ktpPath ? 'Foto KTP sudah terverifikasi' : 'Pilih foto KTP dari galeri'}</Text>
-          <Text style={styles.dropMeta}>JPG, PNG, atau WebP · maksimal 5 MB</Text>
+          <Text style={styles.dropMeta}>{PHOTO_FORMATS} · maksimal {MAX_PHOTO_MB} MB</Text>
         </Pressable>
         {ktpFeedback ? <View style={styles.successMessage}><Ionicons name="checkmark-circle" size={17} color="#34D399" /><Text style={styles.successText}>{ktpFeedback}</Text></View> : null}
         <View style={styles.singleAction}><CameraAction disabled={Boolean(uploading)} label={ktpPath ? 'Ambil Ulang Foto KTP' : 'Ambil Foto KTP'} onPress={() => void selectImage('ktp', 'camera')} testID="ktp-camera-trigger" /></View>
@@ -121,7 +117,7 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
       <View testID="profile-photo-card" style={[styles.card, compact && styles.cardCompact]}>
         <View style={styles.header}>
           <View style={styles.headerIcon}><Ionicons name="person" size={18} color={COLORS.white} /></View>
-          <View style={styles.headerCopy}><Text style={styles.title}>Foto Profil</Text><Text style={styles.subtitle}>Foto profil akan digunakan pada profil Anda</Text></View>
+          <View style={styles.headerCopy}><Text style={styles.title}>Foto Profil</Text><Text style={styles.subtitle}>Pas foto akan digunakan pada profil Anda. Harap menggunakan background polos dengan baju formal.</Text></View>
         </View>
         <Pressable
           accessibilityHint="Membuka galeri untuk memilih foto profil"
@@ -139,6 +135,7 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
               : <Ionicons name="person" size={54} color="#AAB8D1" />}
           {!uploading ? <View style={styles.editBadge}><Ionicons name="image-outline" size={15} color={COLORS.white} /></View> : null}
         </Pressable>
+        <Text style={styles.dropMeta}>{PHOTO_FORMATS} · maksimal {MAX_PHOTO_MB} MB</Text>
         <View style={styles.singleAction}><CameraAction disabled={Boolean(uploading)} label="Ambil Foto Profil" onPress={() => void selectImage('avatar', 'camera')} testID="avatar-camera-trigger" /></View>
       </View>
 
