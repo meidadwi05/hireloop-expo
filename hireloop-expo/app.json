@@ -11,8 +11,12 @@
       "bundleIdentifier": "com.provenforceindonesia.hireloopProven",
       "supportsTablet": true,
       "associatedDomains": [
+        "applinks:hireloop-test.expo.app",
         "applinks:hireloop-test.expo.app"
-      ]
+      ],
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.provenforceindonesia.hireloop",
