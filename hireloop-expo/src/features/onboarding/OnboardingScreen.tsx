@@ -8,7 +8,7 @@ import {useAuth} from '../auth/auth-provider';
 import {useRegistrationOnboardingAssetPreload} from '../intro/hooks/use-intro-assets';
 import {consumePendingJobRoute} from '../jobs/pending-job-route.storage';
 import {clearRegisterContactDraft, loadRegisterContactDraft} from '../auth/register-draft.storage';
-import {goBackOrReplace} from '../../core/navigation/go-back-or-replace';
+import {ConfirmActionModal} from './components/ConfirmActionModal';
 import {ActionOverlayModal, type ActionOverlay} from '../../shared/components/ActionOverlayModal';
 import {withMinimumDelay} from '../../shared/utils/with-minimum-delay';
 import {OnboardingHero} from './components/OnboardingHero';
@@ -83,7 +83,8 @@ function actionErrorMessage(error: unknown): string {
 export function OnboardingScreen() {
   useRegistrationOnboardingAssetPreload();
   const {width} = useWindowDimensions();
-  const {user, refreshUser} = useAuth();
+  const {user, refreshUser, logout} = useAuth();
+  const [confirmExit, setConfirmExit] = useState(false);
   const onboarding = useOnboarding(refreshUser);
   const currentData = onboarding.current.data;
   const currentLoading = onboarding.current.isLoading;
@@ -196,7 +197,20 @@ export function OnboardingScreen() {
   }, [closeOverlay, overlay?.kind]);
   const goBack = () => {
     if (state.step === 2) dispatch({type: 'set-step', step: 1});
-    else goBackOrReplace('/');
+    else setConfirmExit(true);
+  };
+  const returnToLogin = async () => {
+    setConfirmExit(false);
+    setOverlay({kind: 'loading', message: 'Keluar dari akun...'});
+    try {
+      if (draftReady && user?.id) {
+        await saveOnboardingDraft(user.id, state.step, state.draft).catch(() => undefined);
+      }
+      // The onboarding route redirects to login once the session is cleared.
+      await logout();
+    } catch {
+      if (mounted.current) notify('error', 'Gagal Keluar', 'Silakan coba lagi.');
+    }
   };
   const continueToWork = () => {
     const result = validatePersonalStep(state.draft);
@@ -284,6 +298,15 @@ export function OnboardingScreen() {
           </View>
         </View>
       </ScrollView>
+      {confirmExit && (
+        <ConfirmActionModal
+          visible
+          title="Kembali ke halaman masuk?"
+          message="Anda akan keluar dari akun. Masuk kembali untuk melanjutkan pendaftaran."
+          onCancel={() => setConfirmExit(false)}
+          onConfirm={returnToLogin}
+        />
+      )}
       {overlay ? <ActionOverlayModal overlay={overlay} onClose={closeOverlay} /> : null}
     </SafeAreaView>
   );

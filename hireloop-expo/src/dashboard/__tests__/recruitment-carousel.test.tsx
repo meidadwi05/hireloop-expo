@@ -16,6 +16,11 @@ describe('RecruitmentCarousel', () => {
     expect(screen.queryByText(/Rekrutmen di HireLoop/)).toBeNull();
     const dots = screen.getAllByTestId('carousel-dot');
     expect(dots).toHaveLength(4);
+    expect(frame).not.toContainElement(dots[0]);
+    expect(dots[0]).toHaveStyle({backgroundColor: '#9CA3AF'});
+    fireEvent.press(screen.getAllByRole('button')[1]);
+    expect(dots[0]).toHaveStyle({borderWidth: 1, borderColor: '#9CA3AF', backgroundColor: 'transparent'});
+    expect(dots[1]).toHaveStyle({backgroundColor: '#9CA3AF'});
     dots.forEach(dot => expect(dot).toHaveStyle({width: 7, height: 7}));
   });
 

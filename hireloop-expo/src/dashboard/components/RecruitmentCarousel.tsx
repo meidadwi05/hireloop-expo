@@ -73,23 +73,25 @@ export function RecruitmentCarousel() {
   }), []);
 
   return (
-    <View
-      {...swipe.panHandlers}
-      testID="recruitment-carousel"
-      style={styles.frame}
-      onTouchStart={() => setTouching(true)}
-      onTouchEnd={() => setTouching(false)}
-      onTouchCancel={() => setTouching(false)}
-    >
-      {recruitmentSlides.map((slide, i) => (
-        <Animated.View
-          key={slide.label}
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, {opacity: layers[i].opacity, transform: [{translateX: layers[i].translateX}]}]}
-        >
-          <Image source={slide.image} accessible={false} resizeMode="contain" fadeDuration={0} style={styles.image} />
-        </Animated.View>
-      ))}
+    <View>
+      <View
+        {...swipe.panHandlers}
+        testID="recruitment-carousel"
+        style={styles.frame}
+        onTouchStart={() => setTouching(true)}
+        onTouchEnd={() => setTouching(false)}
+        onTouchCancel={() => setTouching(false)}
+      >
+        {recruitmentSlides.map((slide, i) => (
+          <Animated.View
+            key={slide.label}
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, {opacity: layers[i].opacity, transform: [{translateX: layers[i].translateX}]}]}
+          >
+            <Image source={slide.image} accessible={false} resizeMode="contain" fadeDuration={0} style={styles.image} />
+          </Animated.View>
+        ))}
+      </View>
       <View style={styles.controls}>
         {recruitmentSlides.map((slide, i) => (
           <Pressable
@@ -111,8 +113,8 @@ export function RecruitmentCarousel() {
 const styles = StyleSheet.create({
   frame: {width: '100%', aspectRatio: 3, overflow: 'hidden', borderRadius: 14, backgroundColor: '#00554C', touchAction: 'pan-y'},
   image: {width: '100%', height: '100%'},
-  controls: {position: 'absolute', bottom: 0, alignSelf: 'center', flexDirection: 'row'},
-  target: {width: 14, height: 24, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4},
-  dot: {width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)'},
-  selected: {borderColor: 'white', backgroundColor: 'white'},
+  controls: {alignSelf: 'center', flexDirection: 'row'},
+  target: {width: 14, height: 24, alignItems: 'center', justifyContent: 'center'},
+  dot: {width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: '#9CA3AF', backgroundColor: 'transparent'},
+  selected: {backgroundColor: '#9CA3AF'},
 });

@@ -49,7 +49,7 @@ export function OnboardingHero({step, onBack}: {step: 1 | 2; onBack: () => void}
       <Pressable accessibilityRole="button" accessibilityLabel="Kembali" onPress={onBack} style={[styles.back, narrow && styles.backNarrow]}>
         <Ionicons name="arrow-back" size={25} color="white" />
       </Pressable>
-      <View testID="onboarding-hero-copy" style={[styles.copy, {top: copyTop}, narrow && styles.copyNarrow]}>
+      <View pointerEvents="none" testID="onboarding-hero-copy" style={[styles.copy, {top: copyTop}, narrow && styles.copyNarrow]}>
         <View style={[styles.badge, narrow && styles.badgeNarrow]}><Text style={styles.badgeText}>Langkah {step} dari 2</Text></View>
         <View style={styles.textGroup}>
           <Text testID="onboarding-hero-title" style={[styles.title, narrow && styles.titleNarrow]}>{copy.title}</Text>
