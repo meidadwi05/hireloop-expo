@@ -30,6 +30,7 @@ export const candidateUserSchema = z.object({
   id: z.number(),
   full_name: z.string(),
   email: z.string(),
+  birth_date: z.string().nullish(),
   avatar_url: z.string().nullable().default(null),
   cover_url: z.string().nullable().default(null),
   profile_completed_at: z.string().nullable().default(null),

@@ -21,6 +21,12 @@ describe('onboardingApi OCR KTP', () => {
     },
   };
 
+  it('previews OCR without persisting a KTP', async () => {
+    await onboardingApi.uploadKtp({uri: 'blob:photo', file: new Blob(['photo'], {type: 'image/jpeg'}), name: 'photo.jpg', mimeType: 'image/jpeg'}, 'preview');
+    expect(formDataValue(post.mock.calls[0][1] as FormData, 'preview_only')).toBe('1');
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
   function formDataValue(body: FormData, field: string): unknown {
     const readable = body as FormData & {
       get?: (name: string) => unknown;
@@ -41,7 +47,7 @@ describe('onboardingApi OCR KTP', () => {
       name: 'ktp.jpg',
       mimeType: 'image/jpeg',
       file,
-    }, 'ktp/previous.jpg');
+    });
 
     expect(result.extracted.nik).toBe('3275010101900001');
     expect(post).toHaveBeenCalledWith(
@@ -51,7 +57,9 @@ describe('onboardingApi OCR KTP', () => {
     );
     const body = post.mock.calls[0][1] as FormData;
     expect(formDataValue(body, 'image')).toBeTruthy();
-    expect(formDataValue(body, 'previous_ktp_path')).toBe('ktp/previous.jpg');
+    expect(formDataValue(body, 'previous_ktp_path')).toBeUndefined();
+    expect(formDataValue(body, 'defer_nik_save')).toBe('1');
+    expect(formDataValue(body, 'preview_only')).toBeUndefined();
   });
 
   it('converts a web asset URI to Blob when ImagePicker does not provide file', async () => {

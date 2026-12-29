@@ -14,6 +14,15 @@ describe('profileApi', () => {
   const get = jest.mocked(httpClient.get);
   const post = jest.mocked(httpClient.post);
 
+  it('sends explicit partial requirements without an optional file', async () => {
+    post.mockResolvedValueOnce({data: {}});
+    await profileApi.completeIdentity({requireNik: true, requireKtp: false, nik: '1234567890123456'});
+    const body = post.mock.calls[0][1] as FormData;
+    expect(formDataValue(body, 'require_nik')).toBe('1');
+    expect(formDataValue(body, 'require_ktp')).toBe('0');
+    expect(formDataValue(body, 'ktp')).toBeUndefined();
+  });
+
   function formDataValue(body: FormData, field: string): unknown {
     const readable = body as FormData & {
       get?: (name: string) => unknown;

@@ -64,6 +64,7 @@ export type CandidateProfile = {
   jobSeekerId: number;
   email: string;
   fullName: string;
+  ktpUrl?: string | null;
   nik: string;
   gender: 'male' | 'female' | '';
   birthPlace: string;

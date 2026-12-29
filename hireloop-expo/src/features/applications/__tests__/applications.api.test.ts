@@ -10,6 +10,12 @@ describe('applicationsApi', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
+  it.each([true, false])('accepts the selected offer type (direct=%s)', async direct => {
+    await applicationsApi.acceptOffer({id: 21, direct});
+    const endpoint = direct ? 'respond-direct-hire' : 'respond-approval';
+    expect(httpClient.post).toHaveBeenCalledWith('/applicant-data/21/' + endpoint, {decision: 'accept'});
+  });
+
   it('merges the batched recruitment process into applicant-data cards', async () => {
     get
       .mockResolvedValueOnce({

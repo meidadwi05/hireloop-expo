@@ -143,7 +143,7 @@ export type OnboardingAction =
   | {type: 'submitting'; value: boolean};
 
 export type OnboardingPayload = {
-  nik: string;
+  nik: string | null;
   ktp_path: string | null;
   avatar_path: string | null;
   full_name: string;

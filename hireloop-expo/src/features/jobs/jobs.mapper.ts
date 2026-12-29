@@ -180,6 +180,12 @@ export function mapJobCard(entry: unknown, index = 0): CandidateJobCard {
 
   return {
     id,
+    requireNik: asBoolean(job.wajib_nik),
+    requireKtp: asBoolean(job.wajib_ktp),
+    minAge: asOptionalNumber(job.usia_minimal),
+    minAgeMonths: asOptionalNumber(job.usia_minimal_bulan),
+    maxAge: asOptionalNumber(job.usia_maximal ?? job.usia_maksimal),
+    ageLabel: formatAgeRequirement(job.usia_minimal, job.usia_maximal ?? job.usia_maksimal),
     key: `${source}:${id}`,
     source,
     shareCode: asText(job.share_code) || undefined,
@@ -290,6 +296,7 @@ function formatGenderRequirement(value: unknown): string {
 function formatAgeRequirement(minValue: unknown, maxValue: unknown): string {
   const min = asOptionalNumber(minValue);
   const max = asOptionalNumber(maxValue);
+  if (min === 18) return max ? 'Usia 18 tahun 1 bulan - ' + max + ' tahun' : 'Usia minimal 18 tahun 1 bulan';
   if (min !== null && max !== null) return `Usia ${min} - ${max} tahun`;
   if (min !== null) return `Usia minimal ${min} tahun`;
   if (max !== null) return `Usia maksimal ${max} tahun`;

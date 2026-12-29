@@ -28,9 +28,9 @@ jest.mock('../components/JobApplicationRequirementsSheet', () => {
   };
 });
 
-function renderDetail(jobApplications: Record<string, unknown>[], identity = {nik: true, ktp: true, avatar: true}) {
+function renderDetail(jobApplications: Record<string, unknown>[], identity = {nik: true, ktp: true, avatar: true}, wajib_ktp = false) {
   jest.mocked(jobsApi.detail).mockResolvedValue({
-    ...mapJobDetail({id: 41, title: 'Operator Produksi'}, 'project-lowongan'),
+    ...mapJobDetail({id: 41, wajib_ktp, title: 'Operator Produksi'}, 'project-lowongan'),
     active: true,
   });
   jest.mocked(useCandidateApplyAccess).mockReturnValue({
@@ -39,7 +39,7 @@ function renderDetail(jobApplications: Record<string, unknown>[], identity = {ni
       profile_completed_at: null, is_verified: true, prod_candidate: false, onboarding_finished: true,
       role: 'user', roles: ['user'], job_applications: jobApplications,
     },
-    blacklistInfo: null, isTier2Banned: false, isError: false, isLoading: false, isRefetching: false, refetch: jest.fn().mockResolvedValue({data: {identity}}),
+    blacklistInfo: null, isTier2Banned: false, isError: false, isLoading: false, isRefetching: false, refetch: jest.fn().mockResolvedValue({data: {identity, birth_date: '1995-01-01'}}),
   });
 
   const client = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: Infinity}}});
@@ -108,10 +108,24 @@ it('requests a missing photo before showing documents', async () => {
   expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
 });
 
-it('keeps missing KTP read-only and blocks the application', async () => {
-  const screen = renderDetail([], {nik: true, ktp: false, avatar: false});
+it('requests only the missing required KTP', async () => {
+  const screen = renderDetail([], {nik: false, ktp: false, avatar: true}, true);
   fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang'}));
-  expect(await screen.findByText(/melalui web HireLoop/)).toBeTruthy();
+  expect(await screen.findByText('Foto KTP')).toBeTruthy();
   expect(screen.queryByText('Ambil Foto')).toBeNull();
   expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
+});
+
+it('allows applications without optional NIK and KTP', async () => {
+  const screen = renderDetail([], {nik: false, ktp: false, avatar: true});
+  fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang'}));
+  expect(await screen.findByText('Form Persyaratan Lamaran')).toBeTruthy();
+});
+
+it('never asks for an already stored KTP when the vacancy requires it', async () => {
+  const screen = renderDetail([], {nik: true, ktp: true, avatar: false}, true);
+  fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang'}));
+  expect(await screen.findByText('Ambil Foto')).toBeTruthy();
+  expect(screen.queryByText('Kamera KTP')).toBeNull();
+  expect(screen.queryByText('Foto KTP')).toBeNull();
 });

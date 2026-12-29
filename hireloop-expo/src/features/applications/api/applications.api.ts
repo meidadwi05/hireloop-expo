@@ -51,6 +51,11 @@ export const applicationsApi = {
     return mapRecruitmentProcess(recruitmentProcessResponseSchema.parse(response.data).data);
   },
 
+  async acceptOffer({id, direct}: {id: number; direct: boolean}) {
+    const action = direct ? 'respond-direct-hire' : 'respond-approval';
+    await httpClient.post('/applicant-data/' + id + '/' + action, {decision: 'accept'});
+  },
+
   async completeRequirements(input: CompleteRequirementsInput): Promise<CandidateApplication | null> {
     const body = new FormData();
     for (const [index, document] of input.documents.entries()) {

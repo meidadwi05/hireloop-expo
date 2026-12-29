@@ -1,3 +1,4 @@
+import {identityNotice} from '../../identity';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
@@ -19,7 +20,9 @@ import {ActionOverlayModal, type ActionOverlay} from '../../../shared/components
 const genderOptions: MasterOption[] = [{value: 'male', label: 'Laki-laki'}, {value: 'female', label: 'Perempuan'}];
 const maritalOptions: MasterOption[] = [{value: 'single', label: 'Belum Menikah'}, {value: 'married', label: 'Menikah'}, {value: 'other', label: 'Lainnya'}];
 
-export function PersonalDataStep({draft, dispatch, majorOptions, majorLoading, majorError, onRetryMajors, onNext, runAction, errors = {}}: {
+export function PersonalDataStep({storedKtp, production, draft, dispatch, majorOptions, majorLoading, majorError, onRetryMajors, onNext, runAction, errors = {}}: {
+  storedKtp?: boolean;
+  production?: boolean;
   draft: OnboardingDraft;
   dispatch: React.Dispatch<OnboardingAction>;
   majorOptions: MasterOption[];
@@ -119,8 +122,10 @@ export function PersonalDataStep({draft, dispatch, majorOptions, majorLoading, m
 
   return (
     <View testID="personal-data-step" style={styles.stepContent}>
+      <Text style={{color: "white", lineHeight: 20, marginBottom: 12}}>{production ? 'Pendaftaran kandidat produksi memerlukan NIK 16 digit. Gunakan NIK dari Kartu Keluarga (KK) jika KTP belum tersedia.' : identityNotice}</Text>
       <IdentityUploadCards
         avatarUrl={draft.avatarUrl}
+        stored={storedKtp}
         ktpPath={draft.ktpPath}
         ktpUrl={draft.ktpUrl}
         onAvatarUploaded={result => {
@@ -136,8 +141,7 @@ export function PersonalDataStep({draft, dispatch, majorOptions, majorLoading, m
       <View testID="personal-information-card" style={[styles.card, width < 390 && styles.cardNarrow]}>
         <View style={styles.sectionTitle}><Ionicons name="person-outline" size={25} color="#2F7FFF" /><Text style={styles.sectionTitleText}>Informasi Pribadi</Text></View>
         <TextField
-          label="NIK"
-          required
+          label="Nomor Induk Kependudukan (NIK)"
           value={draft.nik}
           onChangeText={value => setField('nik', value.replace(/\D/g, '').slice(0, 16))}
           keyboardType="number-pad"
@@ -162,7 +166,7 @@ export function PersonalDataStep({draft, dispatch, majorOptions, majorLoading, m
       </View>
       <TextField label="Usia" disabled value={age === null ? '-' : String(age)} />
       <SelectField label="Status Pernikahan" required value={draft.maritalStatus} onChange={value => setField('maritalStatus', value as OnboardingDraft['maritalStatus'])} options={maritalOptions} placeholder="Pilih status pernikahan" error={errors.maritalStatus} />
-      <TextField label="No. Handphone / WhatsApp" required value={draft.phone} onChangeText={value => setField('phone', value)} keyboardType="phone-pad" placeholder="628xxxxxxxxxx" error={errors.phone} />
+      <TextField label="No. Handphone / WhatsApp" required value={draft.phone} onChangeText={value => setField('phone', value)} keyboardType="phone-pad" placeholder="08xxxxxxxxxx" error={errors.phone} />
       <AddressFields label="Alamat KTP" value={draft.identityAddress} onChange={address => dispatch({type: 'set-address', target: 'identityAddress', address})} error={errors.identityAddress} />
       <AddressFields
         label="Alamat Domisili"

@@ -70,6 +70,23 @@ it('does not show the same-as-KTP badge in personal data detail', async () => {
   expect(screen.queryByText('Sama dengan KTP')).toBeNull();
 });
 
+it('offers KTP upload even when a NIK is already registered', async () => {
+  get.mockResolvedValueOnce({data: {data: {job_seeker: {id: 2, nik: '1234567890123456'}}}});
+  const screen = renderScreen(<PersonalDataScreen />);
+  expect(await screen.findByText('Unggah KTP')).toBeTruthy();
+  expect(screen.queryByText('Preview KTP')).toBeNull();
+});
+
+it('previews a KTP without a NIK', async () => {
+  get.mockResolvedValueOnce({data: {data: {job_seeker: {id: 2, ktp_url: 'https://example.test/ktp.jpg'}}}});
+  const screen = renderScreen(<PersonalDataScreen />);
+  fireEvent.press(await screen.findByText('Preview KTP'));
+  expect(screen.queryByText('Unggah KTP')).toBeNull();
+  expect(screen.queryByText('Ganti')).toBeNull();
+  expect(screen.queryByText('Hapus')).toBeNull();
+  expect(screen.getByText('Kandidat belum registrasi NIK')).toBeTruthy();
+});
+
 describe('profile file actions', () => {
   let hasDocument: boolean;
 

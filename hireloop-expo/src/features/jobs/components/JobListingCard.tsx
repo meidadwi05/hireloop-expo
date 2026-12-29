@@ -1,8 +1,9 @@
+import {ageError} from '../../identity';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {ActionChevron} from '../../../shared/components/ActionChevron';
 import {LinearGradient} from 'expo-linear-gradient';
 import React, {useState} from 'react';
-import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {Alert, Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 import type {CandidateJobCard} from '../jobs.types';
 import {getJobCardApplyState} from '../job-card-apply';
@@ -15,6 +16,7 @@ type JobListingCardProps = {
   job: CandidateJobCard;
   saved: boolean;
   applied?: boolean;
+  birthDate?: string | null;
   applyBlocked?: boolean;
   onOpen: () => void;
   onApply: () => void;
@@ -36,6 +38,7 @@ export function JobListingCard({
   job,
   saved,
   applied = false,
+  birthDate,
   applyBlocked = false,
   onOpen,
   onApply,
@@ -49,6 +52,7 @@ export function JobListingCard({
   const applyButton = getJobCardApplyState(applied, applyBlocked);
   const applyUnavailable = applied || applyBlocked || !job.active;
 
+  const ageWarning = birthDate ? ageError(birthDate, job) : '';
   const cardContent = (
     <>
       <View style={styles.header}>
@@ -58,6 +62,8 @@ export function JobListingCard({
         <View style={styles.titleCopy}>
           <Text numberOfLines={2} style={styles.title}>{job.title}</Text>
           <Text numberOfLines={1} style={styles.company}>{job.company}</Text>
+          {!!job.ageLabel && <Text style={styles.company}>{job.ageLabel}</Text>}
+          {!!ageWarning && <Text style={{color: '#B42318', fontSize: 12}}>{ageWarning}</Text>}
         </View>
         <View style={styles.actions}>
           <Pressable
@@ -188,7 +194,7 @@ export function JobListingCard({
           accessibilityRole="button"
           accessibilityState={{disabled: applyUnavailable}}
           disabled={applyUnavailable}
-          onPress={onApply}
+          onPress={() => ageWarning ? Alert.alert('Persyaratan usia', ageWarning) : onApply()}
           style={({pressed}) => [styles.applyButton, compact && styles.buttonCompact, pressed && styles.buttonPressed, !job.active && !applied && styles.disabled]}
           testID="job-listing-apply-button"
         >

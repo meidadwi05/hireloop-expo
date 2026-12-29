@@ -7,7 +7,7 @@ export type CandidateJobQuery = {
   per_page?: number;
 };
 
-export type CandidateJobCard = {
+export type CandidateJobCard = import('../identity').VacancyRules & {
   id: number;
   key: string;
   source: CandidateJobSource;

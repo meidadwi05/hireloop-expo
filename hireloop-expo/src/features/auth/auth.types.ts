@@ -15,6 +15,7 @@ export type CandidateBlacklistInfo = {
 };
 
 export type CandidateUser = {
+  birth_date?: string | null;
   identity?: {nik: boolean; ktp: boolean; avatar: boolean};
   id: number;
   full_name: string;

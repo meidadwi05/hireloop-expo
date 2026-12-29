@@ -201,6 +201,13 @@ export function mapUserApplications(items: readonly unknown[]): CandidateApplica
 export function mapRecruitmentProcess(raw: RawRecruitmentProcess): RecruitmentProcess {
   return {
     applicationId: raw.application_id,
+    offer: raw.pending_approval_offer?.is_active || raw.direct_hire_status === 'pending' ? {
+      direct: !!raw.pending_approval_offer?.is_direct_hire || raw.direct_hire_status === 'pending',
+      deadline: raw.pending_approval_offer?.approval_deadline_date,
+      start: raw.pending_approval_offer?.start_working_date,
+      end: raw.pending_approval_offer?.end_working_date,
+      note: raw.pending_approval_offer?.note,
+    } : undefined,
     currentStage: {
       index: raw.current_stage.index,
       value: raw.current_stage.value,

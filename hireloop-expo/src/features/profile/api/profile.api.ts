@@ -71,6 +71,22 @@ function mapExperiences(payload: unknown): ProfileExperience[] {
 }
 
 export const profileApi = {
+  async uploadKtp(input: UploadInput) {
+    const body = new FormData();
+    await appendFile(body, input, 'ktp');
+    await httpClient.post('/job-seeker/ktp', body);
+  },
+
+  async completeIdentity(input: {requireNik: boolean; requireKtp: boolean; nik?: string; ktp?: UploadInput; avatar?: UploadInput}) {
+    const body = new FormData();
+    body.append('require_nik', input.requireNik ? '1' : '0');
+    body.append('require_ktp', input.requireKtp ? '1' : '0');
+    if (input.nik) body.append('nik', input.nik);
+    if (input.ktp) await appendFile(body, input.ktp, 'ktp');
+    if (input.avatar) await appendFile(body, input.avatar, 'avatar', true);
+    await httpClient.post('/job-seeker/complete-ktp-profile', body);
+  },
+
   async completeApplicationPhoto(input: UploadInput): Promise<void> {
     const body = new FormData();
     await appendFile(body, input, 'avatar', true);

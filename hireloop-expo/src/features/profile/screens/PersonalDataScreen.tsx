@@ -1,3 +1,7 @@
+import {identityNotice} from '../../identity';
+import {useAuth} from '../../auth/auth-provider';
+import {onboardingApi} from '../../onboarding/api/onboarding.api';
+import {PhotoField, PhotoPreview} from '../components/PhotoField';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useQuery} from '@tanstack/react-query';
 import React, {useMemo, useState} from 'react';
@@ -18,7 +22,7 @@ import {hasFormChanges} from '../profile-form-state';
 import {canUseEducationLevel, hasNoFormalEducation} from '../education-rules';
 import {useProfile, useProfileMutation} from '../hooks/use-profile';
 import {formatAddress, normalizeProfileDate} from '../profile.mapper';
-import type {CandidateProfile, EducationInput, ProfileAddress, ProfileEducation} from '../profile.types';
+import type {CandidateProfile, EducationInput, ProfileAddress, ProfileEducation, UploadInput} from '../profile.types';
 
 function maskNik(value: string, visible: boolean) {
   if (!value) return 'Belum dilengkapi';
@@ -120,8 +124,42 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
   const feedback = useActionFeedback();
   const [initialDraft] = useState<PersonalDraft>(() => personalDraftFromProfile(profile));
   const [draft, setDraft] = useState<PersonalDraft>(() => initialDraft);
-  const mutation = useProfileMutation(profileApi.updatePersonalInfo);
-  const isDirty = hasFormChanges(personalComparable(initialDraft), personalComparable(draft));
+  const {refreshUser} = useAuth();
+  const [pending, setPending] = useState<UploadInput>();
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const mutation = useProfileMutation(async (input: Record<string, unknown>) => {
+    await profileApi.updatePersonalInfo(input);
+    try {
+      if (pending && !profile.ktpUrl) await profileApi.uploadKtp(pending);
+    } finally {
+      await refreshUser();
+    }
+  });
+  async function selectKtp(input?: UploadInput) {
+    if (profile.ktpUrl) return;
+    setPending(input);
+    setScanError('');
+    if (!input) return;
+    setScanning(true);
+    try {
+      const {extracted} = await onboardingApi.uploadKtp(input, 'preview');
+      setDraft(current => ({
+        ...current,
+        nik: !profile.nik && current.nik === draft.nik && /^\d{16}$/.test(extracted.nik ?? '') ? extracted.nik! : current.nik,
+        fullName: current.fullName || extracted.full_name || '',
+        birthDate: current.birthDate || extracted.birth_date || '',
+        birthPlace: current.birthPlace || extracted.birth_place || '',
+        gender: !profile.gender && current.gender === draft.gender && extracted.gender ? extracted.gender : current.gender,
+      }));
+    } catch {
+      setScanError('KTP tidak dapat dibaca otomatis. Periksa data sebelum menyimpan.');
+    } finally {
+      setScanning(false);
+    }
+  }
+  const isDirty = !!pending || hasFormChanges(personalComparable(initialDraft), personalComparable(draft));
   const isValid = Boolean(
     draft.fullName.trim()
     && draft.birthPlace.trim()
@@ -129,11 +167,16 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
     && draft.phone.trim()
     && draft.gender
     && draft.maritalStatus
-    && (profile.nik || /^\d{16}$/.test(draft.nik))
+    && (!draft.nik || profile.nik || /^\d{16}$/.test(draft.nik))
     && hasRequiredAddress(draft.ktpAddress)
     && (draft.sameAsKtp || hasRequiredAddress(draft.domicileAddress)),
   );
-  const saveDisabled = !isDirty || !isValid || mutation.isPending;
+  const saveDisabled = scanning || !isDirty || !isValid || mutation.isPending;
+  function requestClose() {
+    if (mutation.isPending) return;
+    if (isDirty) setConfirm(true);
+    else onClose();
+  }
   const set = <K extends keyof PersonalDraft>(key: K, value: PersonalDraft[K]) => setDraft(current => {
     const next = {...current, [key]: value};
     if (key === 'sameAsKtp' && value === true) next.domicileAddress = {...current.ktpAddress};
@@ -144,15 +187,14 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
   const save = async () => {
     if (saveDisabled) return;
     if (!draft.fullName.trim()) return Alert.alert('Nama wajib diisi', 'Masukkan nama lengkap kandidat.');
-    if (!profile.nik && !/^\d{16}$/.test(draft.nik)) return Alert.alert('NIK tidak valid', 'NIK harus tepat 16 digit angka.');
+    if (!profile.nik && draft.nik && !/^\d{16}$/.test(draft.nik)) return Alert.alert('NIK tidak valid', 'NIK harus tepat 16 digit angka.');
     if (!hasRequiredAddress(draft.ktpAddress) || (!draft.sameAsKtp && !hasRequiredAddress(draft.domicileAddress))) return Alert.alert('Alamat belum lengkap', 'Lengkapi seluruh wilayah dan detail alamat.');
     await feedback.runAction({
       loadingMessage: 'Menyimpan data diri...', successTitle: 'Data Diri Tersimpan',
       successMessage: 'Informasi pribadi Anda berhasil diperbarui.', errorTitle: 'Gagal Menyimpan Data Diri',
       operation: async () => {
-        if (!profile.nik) await profileApi.updateNik(draft.nik);
         return mutation.mutateAsync({
-          ...(!profile.nik ? {nik: draft.nik} : {}), full_name: draft.fullName.trim(), gender: draft.gender,
+          ...(!profile.nik && draft.nik ? {nik: draft.nik} : {}), full_name: draft.fullName.trim(), gender: draft.gender,
           birth_place: draft.birthPlace.trim(), birth_date: draft.birthDate || null, phone: draft.phone.trim(), marital_status: draft.maritalStatus,
           same_as_ktp: draft.sameAsKtp, ktp_address_detail: addressPayload(draft.ktpAddress), domicile_address_detail: draft.sameAsKtp ? null : addressPayload(draft.domicileAddress),
         });
@@ -162,12 +204,20 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
   };
 
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
+    <Modal animationType="slide" transparent visible={visible} onRequestClose={requestClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalBackdrop}>
         <View style={styles.sheet}>
-          <View style={styles.sheetHeader}><Text style={styles.sheetTitle}>Ubah Data Diri</Text><Pressable onPress={onClose}><Ionicons name="close" size={25} color={profileColors.ink} /></Pressable></View>
+          <View style={styles.sheetHeader}><Text style={styles.sheetTitle}>Ubah Data Diri</Text><Pressable onPress={requestClose}><Ionicons name="close" size={25} color={profileColors.ink} /></Pressable></View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
-            {!profile.nik ? <TextField tone="light" label="NIK" required keyboardType="number-pad" maxLength={16} value={draft.nik} onChangeText={value => set('nik', value.replace(/\D/g, '').slice(0, 16))} /> : null}
+            {(!profile.nik || !profile.ktpUrl) && <Text style={{color: profileColors.blue}}>{identityNotice}</Text>}
+            {profile.ktpUrl && <Text style={{color: profileColors.muted}}>Foto KTP sudah tersimpan dan tidak dapat diubah.</Text>}
+            {!profile.ktpUrl && <>
+              <Text>Foto KTP (Auto OCR)</Text>
+              <PhotoField limit={7} disabled={scanning || mutation.isPending} value={pending} onChange={selectKtp} />
+              {scanning && <Text>Membaca KTP...</Text>}
+              {!!scanError && <Text style={{color: '#B42318'}}>{scanError}</Text>}
+            </>}
+            {!profile.nik ? <TextField tone="light" label="NIK" keyboardType="number-pad" maxLength={16} value={draft.nik} onChangeText={value => set('nik', value.replace(/\D/g, '').slice(0, 16))} /> : <Text>NIK: {profile.nik}</Text>}
             <TextField tone="light" label="Nama Lengkap" required value={draft.fullName} onChangeText={value => set('fullName', value)} />
             <TextField tone="light" label="Tempat Lahir" required value={draft.birthPlace} onChangeText={value => set('birthPlace', value)} />
             <DateField tone="light" label="Tanggal Lahir" required value={draft.birthDate} onChange={value => set('birthDate', value)} maximumDate={new Date()} />
@@ -177,8 +227,16 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
             <AddressFields tone="light" label="Alamat KTP" value={draft.ktpAddress} onChange={value => set('ktpAddress', value)} />
             <AddressFields tone="light" label="Alamat Domisili" disabled={draft.sameAsKtp} value={draft.domicileAddress} onChange={value => set('domicileAddress', value)} afterAddressLine={<CheckboxField tone="light" label="Sama dengan alamat KTP" checked={draft.sameAsKtp} onChange={value => set('sameAsKtp', value)} />} />
             <PrimaryButton disabled={saveDisabled} label={mutation.isPending ? 'Menyimpan...' : 'Simpan Perubahan'} onPress={() => void save()} />
+            <Pressable onPress={requestClose}><Text style={{textAlign: 'center', padding: 12}}>Batal</Text></Pressable>
           </ScrollView>
         </View>
+        {confirm && <View style={[StyleSheet.absoluteFill, {backgroundColor: '#06132899', justifyContent: 'center', padding: 24}]}>
+          <View style={{backgroundColor: 'white', padding: 20, borderRadius: 18, gap: 14}}>
+            <Text style={styles.sheetTitle}>Hapus perubahan yang belum disimpan?</Text>
+            <PrimaryButton label="Tetap Lanjutkan Edit" onPress={() => setConfirm(false)} />
+            <Pressable onPress={onClose}><Text style={{color: '#B42318', textAlign: 'center', padding: 10}}>Hapus Perubahan</Text></Pressable>
+          </View>
+        </View>}
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -276,10 +334,11 @@ function EducationModal({item, items, visible, onClose}: {item: ProfileEducation
   );
 }
 
-export function PersonalDataScreen() {
+export function PersonalDataScreen({edit = false}: {edit?: boolean} = {}) {
   const query = useProfile();
+  const [preview, setPreview] = useState(false);
   const [nikVisible, setNikVisible] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(edit);
   const [educationOpen, setEducationOpen] = useState(false);
   const [selectedEducation, setSelectedEducation] = useState<ProfileEducation | null>(null);
   const data = query.data;
@@ -296,6 +355,14 @@ export function PersonalDataScreen() {
   return <View style={styles.screen}>
     <ProfileHeader title="Data Diri" rightIcon="pencil-outline" rightLabel="Ubah" onRightPress={() => data && setEditOpen(true)} />
     {query.isLoading || query.isError || !data ? <ScreenState loading={query.isLoading} loadingVariant="personal" error={query.isError ? toAppApiError(query.error).message : !data ? 'Data diri tidak ditemukan.' : undefined} onRetry={() => void query.refetch()} /> : <ProfilePage>
+      {(!data.nik || !data.ktpUrl) && <View style={{backgroundColor: '#EAF3FF', padding: 14, borderRadius: 14, gap: 10}}>
+        <Text style={{color: '#123C78', lineHeight: 20}}>{identityNotice}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setEditOpen(true)}><Text style={{color: profileColors.blue, fontWeight: '700'}}>Lengkapi NIK / KTP</Text></Pressable>
+      </View>}
+      <Pressable accessibilityRole="button" onPress={() => data.ktpUrl ? setPreview(true) : setEditOpen(true)}>
+        <Text style={{padding: 12, color: profileColors.blue}}>{data.ktpUrl ? 'Preview KTP' : 'Unggah KTP'}</Text>
+      </Pressable>
+      {preview && data.ktpUrl && <PhotoPreview uri={data.ktpUrl} nik={data.nik} close={() => setPreview(false)} />}
       <ProfileCard><CardTitle icon="person-outline" title="Identitas & Kontak" /><DataRow label="NIK" value={maskNik(data.nik, nikVisible)} right={data.nik ? <Pressable accessibilityLabel={nikVisible ? 'Sembunyikan NIK' : 'Tampilkan NIK'} onPress={() => setNikVisible(value => !value)}><Ionicons name={nikVisible ? 'eye-off-outline' : 'eye-outline'} size={21} color={profileColors.blue} /></Pressable> : undefined} /><DataRow label="Nama Lengkap" value={data.fullName} /><DataRow label="Email" value={data.email} icon="mail-outline" /><DataRow label="WhatsApp" value={data.phone} icon="call-outline" last /></ProfileCard>
       <ProfileCard><CardTitle icon="calendar-outline" title="Data Pribadi" /><DataRow label="Tempat Lahir" value={data.birthPlace} /><DataRow label="Tanggal Lahir" value={displayDate(data.birthDate)} /><DataRow label="Usia" value={ageFromDate(data.birthDate)} /><DataRow label="Jenis Kelamin" value={data.gender === 'female' ? 'Perempuan' : data.gender === 'male' ? 'Laki-laki' : 'Belum dilengkapi'} /><DataRow label="Status Pernikahan" value={{single: 'Belum menikah', married: 'Menikah', other: 'Lainnya', '': 'Belum dilengkapi'}[data.maritalStatus]} last /></ProfileCard>
       <ProfileCard><CardTitle icon="location-outline" title="Alamat" /><DataRow label="Alamat KTP" value={formatAddress(data.ktpAddress)} /><DataRow label="Alamat Domisili" value={formatAddress(data.domicileAddress)} last /></ProfileCard>

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {ActivityIndicator, Image, Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 import {toAppApiError} from '../../../core/api/api-error';
@@ -26,7 +26,8 @@ function CameraAction({label, onPress, disabled, testID}: {label: string; onPres
   );
 }
 
-export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, onAvatarUploaded}: {
+export function IdentityUploadCards({stored, ktpPath, ktpUrl, avatarUrl, onKtpUploaded, onAvatarUploaded}: {
+  stored?: boolean;
   ktpPath: string;
   ktpUrl: string;
   avatarUrl: string;
@@ -36,10 +37,13 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
   const {width} = useWindowDimensions();
   const compact = width < 390;
   const [uploading, setUploading] = useState<UploadTarget | null>(null);
-  const [ktpFeedback, setKtpFeedback] = useState('');
+  const ktpLocked = Boolean(stored || ktpPath || ktpUrl);
+  const selecting = useRef(false);
   const [overlay, setOverlay] = useState<ActionOverlay | null>(null);
 
   const selectImage = async (target: UploadTarget, source: 'camera' | 'library') => {
+    if (selecting.current || (target === 'ktp' && ktpLocked)) return;
+    selecting.current = true;
     let uploadStarted = false;
     try {
       if (source === 'camera') {
@@ -60,16 +64,15 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
         : await ImagePicker.launchImageLibraryAsync(options);
       if (result.canceled) return;
       const asset = result.assets[0];
-      if (target === 'ktp') setKtpFeedback('');
       setUploading(target);
       setOverlay({kind: 'loading', message: 'Menyiapkan foto...'});
       const input = await preparePhoto(asset, target);
       uploadStarted = true;
       setOverlay({kind: 'loading', message: target === 'ktp' ? 'Membaca dan memverifikasi data KTP...' : 'Mengunggah foto profil...'});
       if (target === 'ktp') {
-        const uploaded = await onboardingApi.uploadKtp(input, ktpPath);
+        const uploaded = await onboardingApi.uploadKtp(input);
+        if (!uploaded.path) throw new Error('Foto KTP belum tersimpan.');
         onKtpUploaded(uploaded);
-        setKtpFeedback('Data KTP berhasil dibaca. Silakan periksa dan edit data yang terisi.');
         setOverlay({kind: 'success', title: 'KTP Berhasil Dibaca', message: 'Data KTP sudah diisi otomatis. Periksa kembali dan edit bila diperlukan.'});
       } else {
         onAvatarUploaded(await onboardingApi.uploadAvatar(input));
@@ -82,6 +85,7 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
       }
       setOverlay({kind: 'error', title: target === 'ktp' ? 'OCR KTP Gagal' : 'Unggah Foto Gagal', message: uploadStarted ? photoUploadError(target, error) : toAppApiError(error).message});
     } finally {
+      selecting.current = false;
       setUploading(null);
     }
   };
@@ -91,27 +95,34 @@ export function IdentityUploadCards({ktpPath, ktpUrl, avatarUrl, onKtpUploaded, 
       <View testID="ktp-upload-card" style={[styles.card, compact && styles.cardCompact]}>
         <View style={styles.header}>
           <View style={styles.headerIcon}><Ionicons name="document-text-outline" size={19} color={COLORS.white} /></View>
-          <View style={styles.headerCopy}><Text style={styles.title}>Upload KTP</Text><Text style={styles.subtitle}>Isi data diri otomatis dari foto KTP</Text></View>
+          <View style={styles.headerCopy}><Text style={styles.title}>Foto KTP</Text><Text style={styles.subtitle}>{ktpLocked ? 'Foto KTP tidak dapat diubah.' : 'Isi data diri otomatis dari foto KTP'}</Text></View>
         </View>
-        <Pressable
-          accessibilityHint="Membuka galeri untuk memilih foto KTP"
-          accessibilityLabel={ktpPath ? 'Pilih ulang foto KTP dari galeri' : 'Pilih foto KTP dari galeri'}
-          accessibilityRole="button"
-          disabled={Boolean(uploading)}
-          onPress={() => void selectImage('ktp', 'library')}
-          style={({pressed}) => [styles.dropZone, pressed && styles.pressed, Boolean(uploading) && styles.disabled]}
-          testID="ktp-photo-trigger"
-        >
-          {uploading === 'ktp'
-            ? <ActivityIndicator size="large" color="#8DBBFF" />
-            : ktpUrl
-              ? <Image source={{uri: ktpUrl}} resizeMode="contain" style={styles.ktpPreview} />
-              : <View style={styles.identityIcon}><Ionicons name="card-outline" size={43} color="#8DBBFF" /></View>}
-          <Text style={styles.dropTitle}>{ktpPath ? 'Foto KTP sudah terverifikasi' : 'Pilih foto KTP dari galeri'}</Text>
-          <Text style={styles.dropMeta}>{PHOTO_FORMATS} · maksimal {MAX_PHOTO_MB} MB</Text>
-        </Pressable>
-        {ktpFeedback ? <View style={styles.successMessage}><Ionicons name="checkmark-circle" size={17} color="#34D399" /><Text style={styles.successText}>{ktpFeedback}</Text></View> : null}
-        <View style={styles.singleAction}><CameraAction disabled={Boolean(uploading)} label={ktpPath ? 'Ambil Ulang Foto KTP' : 'Ambil Foto KTP'} onPress={() => void selectImage('ktp', 'camera')} testID="ktp-camera-trigger" /></View>
+        {ktpLocked ? (
+          <View style={styles.dropZone}>
+            {!!ktpUrl && <Image source={{uri: ktpUrl}} resizeMode="contain" style={styles.ktpPreview} />}
+            <Ionicons name="lock-closed" size={20} color="#8DBBFF" />
+            <Text style={styles.dropTitle}>Foto KTP sudah terverifikasi</Text>
+          </View>
+        ) : (
+          <>
+            <Pressable
+              accessibilityHint="Membuka galeri untuk memilih foto KTP"
+              accessibilityLabel="Pilih foto KTP dari galeri"
+              accessibilityRole="button"
+              disabled={Boolean(uploading)}
+              onPress={() => void selectImage('ktp', 'library')}
+              style={({pressed}) => [styles.dropZone, pressed && styles.pressed, Boolean(uploading) && styles.disabled]}
+              testID="ktp-photo-trigger"
+            >
+              {uploading === 'ktp'
+                ? <ActivityIndicator size="large" color="#8DBBFF" />
+                : <View style={styles.identityIcon}><Ionicons name="card-outline" size={43} color="#8DBBFF" /></View>}
+              <Text style={styles.dropTitle}>Pilih foto KTP dari galeri</Text>
+              <Text style={styles.dropMeta}>{PHOTO_FORMATS} · maksimal {MAX_PHOTO_MB} MB</Text>
+            </Pressable>
+            <View style={styles.singleAction}><CameraAction disabled={Boolean(uploading)} label="Ambil Foto KTP" onPress={() => void selectImage('ktp', 'camera')} testID="ktp-camera-trigger" /></View>
+          </>
+        )}
       </View>
 
       <View testID="profile-photo-card" style={[styles.card, compact && styles.cardCompact]}>
@@ -166,6 +177,4 @@ const styles = StyleSheet.create({
   avatar: {width: 96, height: 96, borderRadius: 48, alignSelf: 'center', backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center', marginVertical: 17},
   avatarImage: {width: '100%', height: '100%', borderRadius: 48},
   editBadge: {position: 'absolute', right: 1, bottom: 1, width: 30, height: 30, borderRadius: 15, backgroundColor: COLORS.blue, borderWidth: 2, borderColor: COLORS.white, alignItems: 'center', justifyContent: 'center'},
-  successMessage: {marginTop: 10, padding: 10, borderRadius: 10, backgroundColor: '#073B45', flexDirection: 'row', alignItems: 'flex-start', gap: 8},
-  successText: {flex: 1, fontFamily: 'PlusJakartaSans_400Regular', color: '#B9F6DE', fontSize: 10, lineHeight: 15},
 });

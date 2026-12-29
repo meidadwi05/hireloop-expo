@@ -1,7 +1,7 @@
 import {router} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import React, {useCallback, useEffect, useMemo, useReducer, useRef, useState} from 'react';
-import {ScrollView, StyleSheet, View, useWindowDimensions} from 'react-native';
+import {ActivityIndicator, ScrollView, StyleSheet, View, useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {useAuth} from '../auth/auth-provider';
@@ -116,7 +116,11 @@ export function OnboardingScreen() {
       const localDraft = user?.id ? await loadOnboardingDraft(user.id) : null;
       if (!mounted.current) return;
       if (localDraft) {
-        dispatch({type: 'hydrate', draft: {...localDraft.draft, email: localDraft.draft.email || user?.email || ''}});
+        const server = mapCurrentOnboarding(currentData);
+        const storedKtp = server.ktpPath || server.ktpUrl || user?.identity?.ktp
+          ? {ktpPath: server.ktpPath, ktpUrl: server.ktpUrl}
+          : {};
+        dispatch({type: 'hydrate', draft: {...localDraft.draft, ...storedKtp, email: localDraft.draft.email || user?.email || ''}});
         dispatch({type: 'set-step', step: localDraft.step});
       } else if (currentData) {
         const serverDraft = mapCurrentOnboarding(currentData, user?.full_name ?? '');
@@ -128,7 +132,7 @@ export function OnboardingScreen() {
       }
       setDraftReady(true);
     })();
-  }, [currentData, currentLoading, user?.email, user?.full_name, user?.id]);
+  }, [currentData, currentLoading, user?.identity?.ktp, user?.email, user?.full_name, user?.id]);
 
   useEffect(() => {
     if (!draftReady || !user?.id) return;
@@ -213,7 +217,7 @@ export function OnboardingScreen() {
     }
   };
   const continueToWork = () => {
-    const result = validatePersonalStep(state.draft);
+    const result = validatePersonalStep(state.draft, production);
     if (!result.success) {
       const nextErrors: Record<string, string> = {};
       result.error.issues.forEach(issue => { nextErrors[String(issue.path[0])] ??= issue.message; });
@@ -266,8 +270,10 @@ export function OnboardingScreen() {
           <OnboardingHero step={state.step} onBack={goBack} />
           <OnboardingProgress step={state.step} />
           <View style={[styles.formWrap, width < 390 && styles.formWrapNarrow]}>
-            {state.step === 1 ? (
+            {!draftReady ? <ActivityIndicator accessibilityLabel="Memuat data diri" color="white" /> : state.step === 1 ? (
               <PersonalDataStep
+                storedKtp={user?.identity?.ktp}
+                production={production}
                 draft={state.draft}
                 dispatch={dispatch}
                 majorOptions={majors}

@@ -129,10 +129,11 @@ export const onboardingApi = {
     };
   },
 
-  async uploadKtp(input: ImageUploadInput, previousPath?: string): Promise<KtpUploadResult> {
+  async uploadKtp(input: ImageUploadInput, mode: 'onboarding' | 'preview' = 'onboarding'): Promise<KtpUploadResult> {
     const body = new FormData();
     await appendUpload(body, 'image', input);
-    if (previousPath) body.append('previous_ktp_path', previousPath);
+    // Never send a previous path: the OCR endpoint deletes that file.
+    body.append(mode === 'preview' ? 'preview_only' : 'defer_nik_save', '1');
     const response = await httpClient.post('/ocr/ktp', body, {
       // OCR can legitimately take longer than the shared 15-second API timeout.
       // Do not set Content-Type manually: Axios must add the multipart boundary.

@@ -61,7 +61,7 @@ describe('card upload identitas onboarding', () => {
 
     expect(screen.getByTestId('identity-upload-cards')).toBeTruthy();
     expect(screen.getByTestId('ktp-upload-card')).toBeTruthy();
-    expect(screen.getByText('Upload KTP')).toBeTruthy();
+    expect(screen.getByText('Foto KTP')).toBeTruthy();
     expect(screen.getByText('Ambil Foto KTP')).toBeTruthy();
     expect(screen.getByTestId('ktp-photo-trigger')).toBeTruthy();
     expect(screen.getByTestId('profile-photo-card')).toBeTruthy();
@@ -73,6 +73,24 @@ describe('card upload identitas onboarding', () => {
     expect(screen.getByTestId('avatar-photo-trigger')).toBeTruthy();
     expect(screen.queryByText('Pilih dari Galeri')).toBeNull();
     expect(screen.getByTestId('personal-information-card')).toBeTruthy();
+  });
+
+  it.each([
+    {ktpPath: 'ktp/saved.jpg', ktpUrl: '', stored: false},
+    {ktpPath: '', ktpUrl: 'https://example.test/ktp.jpg', stored: false},
+    {ktpPath: '', ktpUrl: '', stored: true},
+  ])('mengunci KTP tersimpan tanpa mengunci foto profil %#', ({ktpPath, ktpUrl, stored}) => {
+    const screen = render(
+      <PersonalDataStep
+        storedKtp={stored}
+        draft={{...createEmptyOnboardingDraft('Andi'), ktpPath, ktpUrl}}
+        dispatch={jest.fn()} majorOptions={[]} onNext={jest.fn()} runAction={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Foto KTP tidak dapat diubah.')).toBeTruthy();
+    expect(screen.queryByTestId('ktp-photo-trigger')).toBeNull();
+    expect(screen.queryByTestId('ktp-camera-trigger')).toBeNull();
+    expect(screen.getByTestId('avatar-photo-trigger')).toBeTruthy();
   });
 
   it('membuka galeri ketika ikon KTP ditekan', async () => {
@@ -135,7 +153,7 @@ describe('card upload identitas onboarding', () => {
     expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
-  it('menampilkan NIK wajib sebagai field lokal 16 digit', () => {
+  it('menampilkan NIK opsional sebagai field lokal 16 digit', () => {
     const dispatch = jest.fn();
     const screen = render(
       <PersonalDataStep
@@ -147,7 +165,7 @@ describe('card upload identitas onboarding', () => {
       />,
     );
 
-    const nikInput = screen.getByLabelText('NIK');
+    const nikInput = screen.getByLabelText('Nomor Induk Kependudukan (NIK)');
     fireEvent.changeText(nikInput, '3275-0101-0190-0001-extra');
 
     expect(dispatch).toHaveBeenCalledWith({type: 'set-field', field: 'nik', value: '3275010101900001'});

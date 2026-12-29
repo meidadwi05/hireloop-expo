@@ -196,6 +196,7 @@ export function mapCandidateProfile(payload: unknown): CandidateProfile {
     email: text(seeker.email, user.email),
     fullName: text(seeker.full_name, user.full_name),
     nik: text(seeker.nik),
+    ktpUrl: mediaUrl(seeker.ktp_url, seeker.ktp_path),
     gender: enumValue(seeker.gender, ['male', 'female'] as const, ''),
     birthPlace: text(seeker.birth_place),
     birthDate: normalizeProfileDate(seeker.birth_date),

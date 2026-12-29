@@ -1,3 +1,4 @@
+import {normalizePhone} from './phone';
 import type {
   AddressDetail,
   AvailabilityStatus,
@@ -207,7 +208,7 @@ export function toRegularPersonalPayload(draft: OnboardingDraft): Record<string,
     birth_place: draft.birthPlace.trim(),
     birth_date: draft.birthDate,
     marital_status: draft.maritalStatus,
-    phone: draft.phone.replace(/\D/g, ''),
+    phone: normalizePhone(draft.phone),
     same_as_ktp: draft.domicileSameAsIdentity,
     ktp_address: draft.identityAddress.addressLine.trim(),
     address: domicile.addressLine.trim(),
@@ -258,13 +259,13 @@ export function toProductionPersonalPayload(draft: OnboardingDraft): Record<stri
     tempat_lahir: draft.birthPlace.trim(),
     tanggal_lahir: draft.birthDate,
     status_pernikahan: productionMaritalStatus,
-    nomor_handphone: draft.phone.replace(/\D/g, ''),
+    nomor_handphone: normalizePhone(draft.phone),
     alamat_ktp: draft.identityAddress.addressLine.trim(),
     alamat_domisili: domicile.addressLine.trim(),
     same_as_ktp: draft.domicileSameAsIdentity,
     ktp_address_detail: addressPayload(draft.identityAddress),
     domicile_address_detail: draft.domicileSameAsIdentity ? null : addressPayload(draft.domicileAddress),
-    nik: draft.nik,
+    nik: draft.nik || null,
     ktp_path: draft.ktpPath || null,
     avatar_path: draft.avatarPath || null,
     pendidikan_terakhir: primary?.educationLevel ?? '',
@@ -309,7 +310,7 @@ export function toOnboardingPayload(draft: OnboardingDraft): OnboardingPayload {
   }));
 
   return {
-    nik: draft.nik,
+    nik: draft.nik || null,
     ktp_path: draft.ktpPath || null,
     avatar_path: draft.avatarPath || null,
     full_name: draft.fullName.trim(),
@@ -317,7 +318,7 @@ export function toOnboardingPayload(draft: OnboardingDraft): OnboardingPayload {
     birth_place: draft.birthPlace.trim(),
     birth_date: draft.birthDate,
     marital_status: draft.maritalStatus as Exclude<typeof draft.maritalStatus, ''>,
-    phone: draft.phone.replace(/\D/g, ''),
+    phone: normalizePhone(draft.phone),
     same_as_ktp: draft.domicileSameAsIdentity,
     ktp_address: draft.identityAddress.addressLine.trim(),
     address: domicile.addressLine.trim(),

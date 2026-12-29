@@ -1,3 +1,4 @@
+import {authApi} from '../../auth/api/auth.api';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 
 import {toAppApiError} from '../../../core/api/api-error';
@@ -14,6 +15,13 @@ import {
 } from '../onboarding.mapper';
 import {onboardingKeys} from '../onboarding.keys';
 import type {OnboardingDraft} from '../onboarding.types';
+
+// A KTP may have been saved from another session since this draft was opened.
+async function protectStoredKtp(draft: OnboardingDraft) {
+  if (!draft.ktpPath) return draft;
+  const candidate = await authApi.getCurrentUser();
+  return candidate.identity?.ktp ? {...draft, ktpPath: ''} : draft;
+}
 
 export function useOnboarding(refreshUser: () => Promise<unknown>) {
   const queryClient = useQueryClient();
@@ -39,7 +47,7 @@ export function useOnboarding(refreshUser: () => Promise<unknown>) {
   });
   const savePersonal = useMutation({
     mutationFn: async ({draft, production}: {draft: OnboardingDraft; production: boolean}) => {
-      if (production) return onboardingApi.submitProductionStep(1, toProductionPersonalPayload(draft));
+      if (production) return onboardingApi.submitProductionStep(1, toProductionPersonalPayload(await protectStoredKtp(draft)));
       await onboardingApi.submitStep(1, toRegularPersonalPayload(draft));
       return onboardingApi.submitStep(2, toRegularEducationPayload(draft));
     },
@@ -47,7 +55,7 @@ export function useOnboarding(refreshUser: () => Promise<unknown>) {
   const submit = useMutation({
     mutationFn: async ({draft, production}: {draft: OnboardingDraft; production: boolean}) => production
       ? onboardingApi.submitProductionStep(4, toProductionWorkPayload(draft))
-      : onboardingApi.complete(toOnboardingPayload(draft)),
+      : onboardingApi.complete(toOnboardingPayload(await protectStoredKtp(draft))),
   });
 
   return {

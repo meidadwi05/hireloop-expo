@@ -117,6 +117,7 @@ export type CandidateApplication = {
 };
 
 export type RecruitmentProcess = {
+  offer?: {direct: boolean; deadline?: string | null; start?: string | null; end?: string | null; note?: string | null};
   applicationId: number;
   currentStage: {
     index: number;

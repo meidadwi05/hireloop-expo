@@ -1,3 +1,7 @@
+import {isAxiosError} from 'axios';
+import {authApi} from '../../auth/api/auth.api';
+import {identityFromError, missingIdentity, type MissingIdentity} from '../../identity';
+import {CompleteIdentityModal} from '../../jobs/components/CompleteIdentityModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {router} from 'expo-router';
@@ -154,6 +158,54 @@ export function ApplicationDetailScreen({source, id, applicationId, openRequirem
   const job = application ? jobQuery.data ?? fallbackJob(application) : null;
   const canCompleteRequirements = Boolean(application && canCompleteApplicationRequirements(application));
   const destination = jobQuery.data;
+  const [requested, setRequested] = useState<MissingIdentity | null>(null);
+  const [confirmOffer, setConfirmOffer] = useState(false);
+  const [resumeOffer, setResumeOffer] = useState(false);
+  const offer = processQuery.data?.offer;
+  const acceptance = useMutation({mutationFn: applicationsApi.acceptOffer});
+  const current = useQuery({
+    queryKey: candidateApplyAccessKey,
+    queryFn: authApi.getCurrentUser,
+    enabled: requirementsOpen && canCompleteRequirements,
+    refetchOnMount: 'always',
+  });
+  const needs = requested ?? (requirementsOpen && destination && current.data?.identity && !current.isFetching
+    ? missingIdentity(current.data.identity, destination) : null);
+
+  function requestIdentity(error: unknown, accept: boolean) {
+    if (!isAxiosError(error) || error.response?.status !== 422) return;
+    const missing = identityFromError(error.response.data, destination ?? {});
+    if (!missing) return;
+    setResumeOffer(accept);
+    setRequested(missing);
+  }
+
+  async function acceptOffer() {
+    if (!application || !offer || acceptance.isPending) return;
+    setConfirmOffer(false);
+    try {
+      await acceptance.mutateAsync({id: application.applicationId, direct: offer.direct});
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: applicationsKeys.all}),
+        queryClient.invalidateQueries({queryKey: dashboardKeys.home()}),
+        refreshUser(),
+      ]);
+    } catch (error) {
+      requestIdentity(error, true);
+    }
+  }
+
+  async function afterIdentity() {
+    await queryClient.invalidateQueries({queryKey: profileKeys.detail()});
+    const refreshed = await current.refetch();
+    if (refreshed.isError) throw refreshed.error;
+    setRequested(null);
+    completeMutation.reset();
+    if (resumeOffer) {
+      setResumeOffer(false);
+      await acceptOffer();
+    }
+  }
   const needsMaritalStatus = destination?.familyRequirements.some(field => field.key === 'nama_pasangan') ?? false;
   const profileQuery = useQuery({
     queryKey: profileKeys.detail(),
@@ -193,6 +245,7 @@ export function ApplicationDetailScreen({source, id, applicationId, openRequirem
 
   const completeRequirements = (input: Parameters<typeof completeMutation.mutateAsync>[0]) => {
     completeMutation.mutate(input, {
+      onError: error => { requestIdentity(error, false); },
       onSuccess: completed => {
         if (completed?.applicationId === input.applicationId && !completed.isTemporary) {
           queryClient.setQueryData<CandidateApplication[]>(applicationsKeys.list(), previous => previous?.map(
@@ -335,6 +388,24 @@ export function ApplicationDetailScreen({source, id, applicationId, openRequirem
             </View>
           </View>
 
+          {offer && !acceptance.isSuccess && <View style={{gap: 10}}>
+            <Text style={styles.statusTitle}>Tawaran kerja</Text>
+            {!!offer.start && <Text>Mulai bekerja: {offer.start}</Text>}
+            {!!offer.end && <Text>Akhir kontrak: {offer.end}</Text>}
+            {!!offer.deadline && <Text>Batas konfirmasi: {offer.deadline}</Text>}
+            {!!offer.note && <Text>{offer.note}</Text>}
+            {acceptance.isError && !requested && <Text style={{color: '#B42318'}}>{toAppApiError(acceptance.error).message}</Text>}
+            {confirmOffer && <Text>Anda yakin ingin menerima tawaran ini?</Text>}
+            <Pressable accessibilityRole="button" disabled={acceptance.isPending} style={styles.requirementsButton}
+              onPress={() => confirmOffer ? void acceptOffer() : setConfirmOffer(true)}>
+              <Text style={styles.requirementsButtonText}>{acceptance.isPending ? 'Mengirim...' : confirmOffer ? 'Ya, Terima Tawaran' : 'Terima Tawaran'}</Text>
+            </Pressable>
+            {confirmOffer && <Pressable onPress={() => setConfirmOffer(false)}><Text>Batal</Text></Pressable>}
+          </View>}
+          {acceptance.isSuccess && <Text>Tawaran berhasil diterima.</Text>}
+          {requirementsOpen && current.isError && <Pressable onPress={() => void current.refetch()}>
+            <Text>Identitas gagal dimuat. Ketuk untuk mencoba lagi.</Text>
+          </Pressable>}
           {canCompleteRequirements && (
             <>
               <Pressable
@@ -428,7 +499,14 @@ export function ApplicationDetailScreen({source, id, applicationId, openRequirem
         onClose={() => setCancelOpen(false)}
         onConfirm={cancelApplication}
       />
-      {requirementsOpen && canCompleteRequirements && requirementJob ? <JobApplicationRequirementsSheet
+      {needs && <CompleteIdentityModal identity={needs} visible onSaved={afterIdentity}
+        onClose={() => {
+          setRequested(null);
+          setRequirementsOpen(false);
+          setResumeOffer(false);
+          acceptance.reset();
+        }} />}
+      {requirementsOpen && !needs && current.data?.identity && !current.isFetching && !current.isError && canCompleteRequirements && requirementJob ? <JobApplicationRequirementsSheet
         visible
         completingTransfer
         job={requirementJob}

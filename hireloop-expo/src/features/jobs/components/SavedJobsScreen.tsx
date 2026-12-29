@@ -208,6 +208,7 @@ export function SavedJobsScreen() {
               job={item}
               saved={isSaved(item.key)}
               applied={appliedJobKeys.has(item.key)}
+              birthDate={applyAccess.candidate?.birth_date}
               applyBlocked={applyAccess.isTier2Banned}
               onApply={() => openJob(item)}
               onOpen={() => openJob(item)}

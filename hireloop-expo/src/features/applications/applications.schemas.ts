@@ -132,6 +132,15 @@ const recruitmentStageSchema = z.looseObject({
 
 const recruitmentProcessDataSchema = z.object({
     application_id: z.coerce.number().int().positive(),
+    pending_approval_offer: z.object({
+      is_active: z.boolean().optional(),
+      is_direct_hire: z.boolean().optional(),
+      approval_deadline_date: nullableText,
+      start_working_date: nullableText,
+      end_working_date: nullableText,
+      note: nullableText,
+    }).nullish(),
+    direct_hire_status: nullableText,
     current_stage: z.object({
       index: z.coerce.number().int().min(0),
       value: z.string(),

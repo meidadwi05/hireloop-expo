@@ -132,3 +132,22 @@ describe('onboarding domain', () => {
     expect(draft.experiences[0]).toMatchObject({workSystem: 'on_site', employmentStatus: 'kontrak'});
   });
 });
+
+test('allows an empty identity but rejects a partial NIK', () => {
+  const draft = {...completeDraft(), nik: '', ktpPath: ''};
+  expect(validatePersonalStep(draft).success).toBe(true);
+  expect(validatePersonalStep(draft, true).success).toBe(false);
+  expect(validatePersonalStep({...completeDraft(), ktpPath: ''}, true).success).toBe(true);
+  expect(toOnboardingPayload(draft)).toMatchObject({nik: null, ktp_path: null});
+  expect(validatePersonalStep({...draft, nik: '123'}).success).toBe(false);
+});
+
+test.each(['08123456789', '8123456789', '+62 812-3456-789'])('normalizes %s for Laravel', phone => {
+  const draft = {...completeDraft(), phone};
+  expect(validatePersonalStep(draft).success).toBe(true);
+  expect(toOnboardingPayload(draft).phone).toBe('628123456789');
+});
+
+test.each(['081234567', '021234567890', '6281234567890123'])('rejects %s', phone => {
+  expect(validatePersonalStep({...completeDraft(), phone}).success).toBe(false);
+});

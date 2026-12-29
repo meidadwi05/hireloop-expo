@@ -1,12 +1,11 @@
 import {isAxiosError} from 'axios';
-import {profileApi} from '../../profile/api/profile.api';
+import {ageError, identityFromError, missingIdentity, type MissingIdentity} from '../../identity';
 import {profileKeys} from '../../profile/profile.keys';
-import type {UploadInput} from '../../profile/profile.types';
-import {CompleteIdentityModal, type Identity} from './CompleteIdentityModal';
+import {CompleteIdentityModal} from './CompleteIdentityModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {LinearGradient} from 'expo-linear-gradient';
-import {Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import React, {useMemo, useState} from 'react';
@@ -42,8 +41,7 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
   const applyAccess = useCandidateApplyAccess();
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [feedback, setFeedback] = useState('');
-  const [identity, setIdentity] = useState<Identity | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [identity, setIdentity] = useState<MissingIdentity | null>(null);
   const [checking, setChecking] = useState(false);
   const detail = useQuery({
     queryKey: jobsKeys.detail(source, id),
@@ -57,7 +55,7 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
   const appliedJobKeys = useMemo(() => getAppliedJobKeys(mapUserApplications(userApplications ?? [])), [userApplications]);
   const applied = Boolean(job && appliedJobKeys.has(job.key));
   const applyButton = getJobCardApplyState(applied, applyAccess.isTier2Banned);
-  const applyDisabled = checking || saving || applied || !job?.active || apply.isPending || applyAccess.isTier2Banned;
+  const applyDisabled = checking || !!identity || applied || !job?.active || apply.isPending || applyAccess.isTier2Banned;
   const error = detail.isError ? toAppApiError(detail.error).message : '';
 
   async function startApplication() {
@@ -84,8 +82,14 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
         setFeedback('Anda masih memiliki kontrak kerja aktif.');
         return;
       }
-      const {nik, ktp, avatar} = candidate.identity;
-      if (!nik || !ktp || !avatar) setIdentity(candidate.identity);
+      const reason = ageError(candidate.birth_date, latest.data);
+      if (reason) {
+        setFeedback(reason);
+        Alert.alert('Persyaratan usia', reason);
+        return;
+      }
+      const missing = missingIdentity(candidate.identity, latest.data);
+      if (missing) setIdentity(missing);
       else setRequirementsVisible(true);
     } finally {
       setChecking(false);
@@ -104,9 +108,13 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
       void queryClient.invalidateQueries({queryKey: jobsKeys.all});
       return;
     }
+    if (flags?.age_ineligible) {
+      setFeedback(flags.message);
+      return;
+    }
     if (apiError.status === 422 && (flags?.requires_profile_completion || flags?.requires_avatar || flags?.requires_ktp || flags?.requires_nik)) {
       if (flags.requires_avatar || flags.requires_ktp || flags.requires_nik) {
-        setIdentity({nik: !flags.requires_nik, ktp: !flags.requires_ktp, avatar: !flags.requires_avatar});
+        setIdentity(identityFromError(flags, job ?? {}));
       } else {
         void startApplication();
       }
@@ -117,29 +125,17 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
     else setRequirementsVisible(true);
   }
 
-  async function savePhoto(input: UploadInput) {
-    if (saving || !identity?.nik || !identity.ktp || identity.avatar) return;
-    setSaving(true);
-    await actionFeedback.runAction({
-      loadingMessage: 'Menyimpan foto profil...',
-      successTitle: 'Foto Profil Tersimpan',
-      successMessage: 'Silakan lanjutkan pengisian dokumen lamaran.',
-      errorTitle: 'Gagal Menyimpan Foto',
-      operation: async () => {
-        await profileApi.completeApplicationPhoto(input);
-        await Promise.all([
-          queryClient.invalidateQueries({queryKey: profileKeys.detail()}),
-          applyAccess.refetch(),
-        ]);
-      },
-      onSuccessExit: () => {
-        setSaving(false);
-        setIdentity(null);
-        setFeedback('');
-        setRequirementsVisible(true);
-      },
-      onErrorExit: () => setSaving(false),
-    });
+  async function resumeApplication() {
+    await queryClient.invalidateQueries({queryKey: profileKeys.detail()});
+    const latest = await applyAccess.refetch();
+    setIdentity(null);
+    if (!latest.data?.identity || latest.isError) {
+      setFeedback('Identitas gagal dimuat. Silakan coba lagi.');
+      return;
+    }
+    const missing = missingIdentity(latest.data.identity, job ?? {});
+    if (missing) setIdentity(missing);
+    else setRequirementsVisible(true);
   }
 
   const submitApplication = (value: JobApplicationRequirementsValue) => {
@@ -295,9 +291,9 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
       {identity && (
         <CompleteIdentityModal
           identity={identity}
-          visible={!saving && !applyDisabled}
+          visible
           onClose={() => setIdentity(null)}
-          onSave={savePhoto}
+          onSaved={resumeApplication}
         />
       )}
       {job && (

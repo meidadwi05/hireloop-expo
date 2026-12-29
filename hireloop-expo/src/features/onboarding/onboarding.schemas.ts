@@ -1,3 +1,4 @@
+import {normalizePhone} from './phone';
 import {z} from 'zod';
 
 import type {OnboardingDraft} from './onboarding.types';
@@ -74,8 +75,8 @@ export const experienceSchema = z.object({
 });
 
 export const personalStepSchema = z.object({
-  nik: z.string().regex(/^\d{16}$/, 'NIK harus tepat 16 digit angka'),
-  ktpPath: z.string().min(1, 'Foto KTP wajib diunggah dan diverifikasi'),
+  nik: z.literal('').or(z.string().regex(/^\d{16}$/, 'NIK harus tepat 16 digit angka')),
+  ktpPath: z.string(),
   avatarPath: z.string().min(1, 'Foto profil wajib diunggah'),
   fullName: z.string().trim().min(3, 'Nama lengkap minimal 3 karakter'),
   gender: z.enum(['male', 'female'], {message: 'Jenis kelamin wajib dipilih'}),
@@ -85,10 +86,7 @@ export const personalStepSchema = z.object({
     return age !== null && age >= 15 && age <= 100;
   }, 'Usia harus antara 15 sampai 100 tahun'),
   maritalStatus: z.enum(['single', 'married', 'other'], {message: 'Status pernikahan wajib dipilih'}),
-  phone: z.string().refine(value => {
-    const digits = value.replace(/\D/g, '');
-    return digits.length >= 8 && digits.length <= 20;
-  }, 'Nomor handphone harus terdiri dari 8 sampai 20 digit'),
+  phone: z.string().refine(value => /^628\d{8,12}$/.test(normalizePhone(value)), 'Tolong masukkan nomor HP yang valid'),
   identityAddress: addressSchema,
   domicileAddress: addressSchema,
   domicileSameAsIdentity: z.boolean(),
@@ -132,7 +130,12 @@ export const workStepSchema = z.object({
   }
 });
 
-export function validatePersonalStep(draft: OnboardingDraft) {
+export function validatePersonalStep(draft: OnboardingDraft, production = false) {
+  if (production && !draft.nik) {
+    return {success: false as const, error: new z.ZodError([{
+      code: 'custom', path: ['nik'], message: 'Masukkan 16 digit NIK untuk pendaftaran kandidat produksi.',
+    }])};
+  }
   return personalStepSchema.safeParse(draft);
 }
 
