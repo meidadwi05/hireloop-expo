@@ -24,12 +24,22 @@ it('rejects an unreadable image and blocks saving even when NIK is already store
 });
 
 it('previews OCR and fills the required NIK without submitting the application', async () => {
+  const onClose = jest.fn();
   const nik = '1234567890123456';
   jest.mocked(onboardingApi.uploadKtp).mockResolvedValueOnce({extracted: {nik}, path: '', url: ''});
-  const screen = render(<CompleteIdentityModal visible onClose={jest.fn()} onSaved={jest.fn()}
+  const screen = render(<CompleteIdentityModal visible onClose={onClose} onSaved={jest.fn()}
     identity={{nik: true, ktp: true, avatar: false, requireNik: true, requireKtp: true}} />);
   fireEvent.press(screen.getByText('Pilih KTP'));
   expect(await screen.findByDisplayValue(nik)).toBeTruthy();
+  expect(screen.getByText('KTP berhasil dibaca')).toBeTruthy();
+  expect(screen.getByText('Belum disimpan')).toBeTruthy();
+  fireEvent.press(screen.getByText('Batal'));
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText('Tetap Lanjutkan Edit'));
+  expect(screen.getByDisplayValue(nik)).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Tutup'));
+  fireEvent.press(screen.getByText('Hapus Perubahan'));
+  expect(onClose).toHaveBeenCalledTimes(1);
   expect(onboardingApi.uploadKtp).toHaveBeenCalledWith(expect.objectContaining({name: 'ktp.jpg'}), 'preview');
   expect(profileApi.completeIdentity).not.toHaveBeenCalled();
 });

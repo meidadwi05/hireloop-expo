@@ -4,8 +4,8 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {identityNotice} from './identity';
 
 type Props =
-  | {variant: 'profile'; onEdit: () => void}
-  | {variant: 'onboarding' | 'personal' | 'edit' | 'apply'; onEdit?: never};
+  | {variant: 'profile' | 'personal'; onEdit: () => void}
+  | {variant: 'onboarding' | 'edit' | 'apply'; onEdit?: never};
 
 export function IdentityNotice({variant, onEdit}: Props) {
   const profile = variant === 'profile';
@@ -18,10 +18,10 @@ export function IdentityNotice({variant, onEdit}: Props) {
         )}
         <View style={styles.copy}>
           {profile && <Text style={styles.title}>Lengkapi Data NIK & KTP</Text>}
-          <Text style={styles.body}>{variant === 'apply' ? 'Silakan lengkapi NIK dan unggah KTP apabila sudah tersedia' : identityNotice}</Text>
+          <Text style={styles.body}>{identityNotice}</Text>
         </View>
       </View>
-      {profile && (
+      {onEdit && (
         <Pressable accessibilityRole="button" accessibilityLabel="Lengkapi NIK / KTP" onPress={onEdit}
           style={({pressed}) => [styles.button, pressed && styles.pressed]}>
           <Ionicons name="card-outline" size={16} color="#FFFFFF" />
@@ -47,7 +47,7 @@ export function NikWarning() {
 const styles = StyleSheet.create({
   box: {borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 12, backgroundColor: '#EFF6FFCC', padding: 12},
   onboarding: {paddingHorizontal: 16, marginBottom: 8, backgroundColor: '#EFF6FF'},
-  personal: {paddingHorizontal: 14, paddingVertical: 10},
+  personal: {gap: 12, paddingHorizontal: 14, paddingVertical: 10},
   edit: {marginBottom: 8},
   apply: {padding: 12},
   profile: {borderRadius: 16, padding: 16, gap: 12},

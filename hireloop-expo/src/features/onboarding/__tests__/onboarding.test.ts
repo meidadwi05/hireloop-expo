@@ -1,6 +1,6 @@
 import {mapCurrentOnboarding, normalizeExperienceOptions, toOnboardingPayload, toProductionPersonalPayload} from '../onboarding.mapper';
 import {onboardingReducer} from '../onboarding.reducer';
-import {calculateAge, validatePersonalStep, validateWorkStep} from '../onboarding.schemas';
+import {birthDateLimits, validBirthDate, calculateAge, validatePersonalStep, validateWorkStep} from '../onboarding.schemas';
 import {createEmptyOnboardingDraft, emptyAddress, type OnboardingDraft, type OnboardingState} from '../onboarding.types';
 
 function completeDraft(): OnboardingDraft {
@@ -41,6 +41,20 @@ function completeDraft(): OnboardingDraft {
 }
 
 describe('onboarding domain', () => {
+  test.each([
+    ['2012-12-31', false], ['2012-12-30', true],
+    ['1926-12-30', true], ['1925-12-31', true], ['1925-12-30', false],
+  ] as const)('checks calendar boundaries for %s', (value, expected) => {
+    const today = new Date(2026, 11, 30);
+    const {minimumDate, maximumDate} = birthDateLimits(today);
+    const selected = new Date(value + 'T12:00:00');
+    expect(selected >= minimumDate && selected <= maximumDate).toBe(expected);
+    expect(validBirthDate(value, today)).toBe(expected);
+  });
+
+  test('clamps the calendar cutoff on leap days', () => {
+    expect(birthDateLimits(new Date(2024, 1, 29)).maximumDate).toEqual(new Date(2010, 1, 28, 12));
+  });
   test('reports all missing personal fields even when production NIK is absent', () => {
     const result = validatePersonalStep(createEmptyOnboardingDraft(), true);
     const paths = result.error?.issues.map(issue => issue.path.join('.'));

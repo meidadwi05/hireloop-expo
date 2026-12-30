@@ -24,6 +24,27 @@ export function calculateAge(birthDate: string, today = new Date()): number | nu
   return age >= 0 ? age : null;
 }
 
+const minAge = 14;
+const maxAge = 100;
+export const birthDateMessage = `Usia harus antara ${minAge} sampai ${maxAge} tahun`;
+
+export function validBirthDate(value: string, today = new Date()) {
+  const age = calculateAge(value, today);
+  return age !== null && age >= minAge && age <= maxAge;
+}
+
+export function birthDateLimits(today = new Date()) {
+  function cutoff(years: number) {
+    const year = today.getFullYear() - years;
+    const month = today.getMonth();
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return new Date(year, month, Math.min(today.getDate(), lastDay), 12);
+  }
+  const minimumDate = cutoff(maxAge + 1);
+  minimumDate.setDate(minimumDate.getDate() + 1);
+  return {minimumDate, maximumDate: cutoff(minAge)};
+}
+
 const addressSchema = z.object({
   addressLine: z.string().trim().min(1, 'Detail alamat wajib diisi'),
   provinceCode: z.string().min(1, 'Provinsi wajib dipilih'),
@@ -81,10 +102,7 @@ export const personalStepSchema = z.object({
   fullName: z.string().trim().min(1, 'Nama lengkap wajib diisi').min(3, 'Nama lengkap minimal 3 karakter'),
   gender: z.enum(['male', 'female'], {message: 'Jenis kelamin wajib dipilih'}),
   birthPlace: z.string().trim().min(1, 'Tempat lahir wajib diisi'),
-  birthDate: z.string().min(1, 'Tanggal lahir wajib diisi').refine(isValidIsoDate, 'Tanggal lahir tidak valid').refine(value => {
-    const age = calculateAge(value);
-    return age !== null && age >= 15 && age <= 100;
-  }, 'Usia harus antara 15 sampai 100 tahun'),
+  birthDate: z.string().min(1, 'Tanggal lahir wajib diisi').refine(isValidIsoDate, 'Tanggal lahir tidak valid').refine(value => validBirthDate(value), birthDateMessage),
   maritalStatus: z.enum(['single', 'married', 'other'], {message: 'Status pernikahan wajib dipilih'}),
   phone: z.string().refine(validPhone, 'Tolong masukkan nomor HP yang valid'),
   identityAddress: addressSchema,

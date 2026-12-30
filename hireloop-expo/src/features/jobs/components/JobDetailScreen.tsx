@@ -106,7 +106,10 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
       return;
     }
     if (flags?.age_ineligible) {
-      setFeedback(flags.message);
+      if (job && (flags.age_error_code === 'UNDERAGE' || flags.message?.startsWith('Usia minimal'))) {
+        setRequirementsVisible(false);
+        age.showUnderage({job, birth: applyAccess.candidate?.birth_date, message: flags.message || apiError.message});
+      } else setFeedback(flags.message);
       return;
     }
     if (apiError.status === 422 && (flags?.requires_profile_completion || flags?.requires_avatar || flags?.requires_ktp || flags?.requires_nik)) {

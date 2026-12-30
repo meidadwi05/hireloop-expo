@@ -5,7 +5,7 @@ import {LinearGradient} from 'expo-linear-gradient';
 import React, {useMemo, useState} from 'react';
 import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
-import {calculateAge} from '../onboarding.schemas';
+import {birthDateLimits, birthDateMessage, calculateAge, validBirthDate} from '../onboarding.schemas';
 import {IdentityFeedback, useIdentityCheck} from './IdentityFeedback';
 import type {EducationDraft, MasterOption, OnboardingAction, OnboardingDraft, RunOnboardingAction} from '../onboarding.types';
 import {AddressFields} from './AddressFields';
@@ -48,13 +48,7 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
   const phoneError = errors.phone || (phone && !validPhone(phone) ? 'Tolong masukkan nomor HP yang valid' : undefined);
   const nikError = errors.nik || (draft.nik && draft.nik.length !== 16 ? 'NIK harus terdiri dari tepat 16 digit angka' : undefined);
   const age = useMemo(() => calculateAge(draft.birthDate), [draft.birthDate]);
-  const birthDateLimits = useMemo(() => {
-    const today = new Date();
-    return {
-      minimumDate: new Date(today.getFullYear() - 101, today.getMonth(), today.getDate() + 1, 12),
-      maximumDate: new Date(today.getFullYear() - 15, today.getMonth(), today.getDate(), 12),
-    };
-  }, []);
+  const limits = birthDateLimits();
   const setField = <K extends keyof OnboardingDraft>(field: K, value: OnboardingDraft[K]) => dispatch({type: 'set-field', field, value});
   const applyOcr = async (extracted: KtpExtractedData) => {
     if (!nikLocked && extracted.nik) setField('nik', extracted.nik.replace(/\D/g, '').slice(0, 16));
@@ -146,7 +140,7 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
       <SelectField label="Jenis Kelamin" required value={draft.gender} onChange={value => setField('gender', value as OnboardingDraft['gender'])} options={genderOptions} placeholder="Pilih jenis kelamin" error={errors.gender} />
       <View style={[styles.columns, width < 390 && styles.columnsNarrow]}>
         <View style={styles.column}><TextField label="Tempat Lahir" required value={draft.birthPlace} onChangeText={value => setField('birthPlace', value)} placeholder="Contoh: Jakarta" error={errors.birthPlace} /></View>
-        <View style={styles.column}><DateField label="Tanggal Lahir" required value={draft.birthDate} onChange={value => setField('birthDate', value)} {...birthDateLimits} error={errors.birthDate} /></View>
+        <View style={styles.column}><DateField label="Tanggal Lahir" required value={draft.birthDate} onChange={value => setField('birthDate', value)} {...limits} error={errors.birthDate || (draft.birthDate && !validBirthDate(draft.birthDate) ? birthDateMessage : undefined)} /></View>
       </View>
       <TextField label="Usia" disabled value={age === null ? '-' : String(age)} />
       <SelectField label="Status Pernikahan" required value={draft.maritalStatus} onChange={value => setField('maritalStatus', value as OnboardingDraft['maritalStatus'])} options={maritalOptions} placeholder="Pilih status pernikahan" error={errors.maritalStatus} />

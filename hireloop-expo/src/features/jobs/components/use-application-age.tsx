@@ -3,9 +3,12 @@ import {ActionOverlayModal} from '../../../shared/components/ActionOverlayModal'
 import {ageError} from '../../identity';
 import type {CandidateJobCard} from '../jobs.types';
 
+import {UnderageModal, type AgeNotice} from './UnderageModal';
+
 export type RefreshCandidate = () => Promise<{isError: boolean; data?: {birth_date?: string | null}}>;
 
 export function useApplicationAge() {
+  const [notice, setNotice] = useState<AgeNotice | null>(null);
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState('');
@@ -13,7 +16,8 @@ export function useApplicationAge() {
     if (job.source !== 'project-lowongan') return false;
     const reason = ageError(birthDate, job);
     if (!reason) return false;
-    setMessage(reason);
+    if (reason.startsWith('Usia minimal')) setNotice({job, birth: birthDate, message: reason});
+    else setMessage(reason);
     return true;
   }
 
@@ -38,11 +42,11 @@ export function useApplicationAge() {
     if (birthDate === undefined || !blocks(job, birthDate)) open();
   }
 
-  const popup = message ? (
+  const popup = notice ? <UnderageModal notice={notice} close={() => setNotice(null)} /> : message ? (
     <ActionOverlayModal
       overlay={{kind: 'error', title: failed ? 'Gagal Memeriksa Profil' : 'Persyaratan Usia', message}}
       onClose={() => setMessage('')}
     />
   ) : null;
-  return {blocks, popup, checking, checkAndOpen};
+  return {blocks, showUnderage: setNotice, popup, checking, checkAndOpen};
 }

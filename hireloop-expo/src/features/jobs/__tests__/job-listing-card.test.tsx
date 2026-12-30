@@ -2,6 +2,7 @@ import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import React from 'react';
 import {StyleSheet} from 'react-native';
 
+import {currentAge} from '../components/UnderageModal';
 import {JobListingCard} from '../components/JobListingCard';
 import {getJobsIconLayout} from '../jobs-header.layout';
 import type {CandidateJobCard} from '../jobs.types';
@@ -129,6 +130,11 @@ it('uses the latest birth date after profile updates and ignores stale data on f
   await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
 });
 
+it('counts completed calendar months for the age comparison', () => {
+  expect(currentAge('2008-01-10', new Date(2025, 8, 10))).toBe('17 tahun 8 bulan');
+  expect(currentAge('2008-01-10', new Date(2025, 8, 9))).toBe('17 tahun 7 bulan');
+});
+
 it('keeps Lamar enabled and shows an age popup only after tapping', () => {
   const onApply = jest.fn();
   const screen = render(<JobListingCard iconLayout={iconLayout} job={job} birthDate="2020-01-01"
@@ -138,7 +144,9 @@ it('keeps Lamar enabled and shows an age popup only after tapping', () => {
   fireEvent.press(screen.getByRole('button', {name: 'Lamar sekarang', disabled: false}));
   expect(screen.getByText(message)).toBeTruthy();
   expect(onApply).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByText('OK'));
+  expect(screen.getByText('Persyaratan Usia Belum Sesuai')).toBeTruthy();
+  expect(screen.getByText('Minimal')).toBeTruthy();
+  fireEvent.press(screen.getByText('Saya Mengerti'));
   expect(screen.queryByText(message)).toBeNull();
   expect(screen.getByRole('button', {name: 'Lamar sekarang', disabled: false})).toBeTruthy();
 });

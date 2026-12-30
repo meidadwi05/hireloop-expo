@@ -1,3 +1,4 @@
+import {birthDateLimits, birthDateMessage, validBirthDate} from '../../onboarding/onboarding.schemas';
 import {IdentityNotice, NikWarning} from '../../IdentityNotice';
 import {useAuth} from '../../auth/auth-provider';
 import {onboardingApi} from '../../onboarding/api/onboarding.api';
@@ -171,7 +172,7 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
   const isValid = Boolean(
     draft.fullName.trim()
     && draft.birthPlace.trim()
-    && draft.birthDate
+    && validBirthDate(draft.birthDate)
     && draft.phone.trim()
     && draft.gender
     && draft.maritalStatus
@@ -231,7 +232,7 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
             {!profile.nik ? <TextField tone="light" label="NIK" keyboardType="number-pad" maxLength={16} value={draft.nik} onChangeText={value => set('nik', value.replace(/\D/g, '').slice(0, 16))} /> : <Text>NIK: {profile.nik}</Text>}
             <TextField tone="light" label="Nama Lengkap" required value={draft.fullName} onChangeText={value => set('fullName', value)} />
             <TextField tone="light" label="Tempat Lahir" required value={draft.birthPlace} onChangeText={value => set('birthPlace', value)} />
-            <DateField tone="light" label="Tanggal Lahir" required value={draft.birthDate} onChange={value => set('birthDate', value)} maximumDate={new Date()} />
+            <DateField tone="light" label="Tanggal Lahir" required value={draft.birthDate} onChange={value => set('birthDate', value)} {...birthDateLimits()} error={draft.birthDate && !validBirthDate(draft.birthDate) ? birthDateMessage : undefined} />
             <TextField tone="light" label="Nomor WhatsApp" required keyboardType="phone-pad" value={draft.phone} onChangeText={value => set('phone', value)} />
             <SelectField tone="light" label="Jenis Kelamin" required value={draft.gender} onChange={value => set('gender', value as PersonalDraft['gender'])} options={[{value: 'male', label: 'Laki-laki'}, {value: 'female', label: 'Perempuan'}]} placeholder="Pilih jenis kelamin" />
             <SelectField tone="light" label="Status Pernikahan" required value={draft.maritalStatus} onChange={value => set('maritalStatus', value as PersonalDraft['maritalStatus'])} options={[{value: 'single', label: 'Belum menikah'}, {value: 'married', label: 'Menikah'}, {value: 'other', label: 'Lainnya'}]} placeholder="Pilih status" />
@@ -366,7 +367,7 @@ export function PersonalDataScreen({edit = false}: {edit?: boolean} = {}) {
   return <View style={styles.screen}>
     <ProfileHeader title="Data Diri" rightIcon="pencil-outline" rightLabel="Ubah" onRightPress={() => data && setEditOpen(true)} />
     {query.isLoading || query.isError || !data ? <ScreenState loading={query.isLoading} loadingVariant="personal" error={query.isError ? toAppApiError(query.error).message : !data ? 'Data diri tidak ditemukan.' : undefined} onRetry={() => void query.refetch()} /> : <ProfilePage>
-      {(!data.nik || !data.ktpUrl) && <IdentityNotice variant="personal" />}
+      {(!data.nik || !data.ktpUrl) && <IdentityNotice variant="personal" onEdit={() => setEditOpen(true)} />}
       <Pressable accessibilityRole="button" onPress={() => data.ktpUrl ? setPreview(true) : setEditOpen(true)}>
         <Text style={{padding: 12, color: profileColors.blue}}>{data.ktpUrl ? 'Preview KTP' : 'Unggah KTP'}</Text>
       </Pressable>

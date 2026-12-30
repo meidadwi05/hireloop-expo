@@ -139,6 +139,9 @@ it('shows an age popup before identity completion and leaves apply available', a
   expect(screen.queryByText('Lengkapi Identitas & Profil')).toBeNull();
   expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
   expect(jobsApi.apply).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByText('OK'));
+  expect(screen.getByText('Persyaratan Usia Belum Sesuai')).toBeTruthy();
+  expect(screen.getByText('Usia Anda')).toBeTruthy();
+  expect(screen.getByText('18 tahun 1 bulan')).toBeTruthy();
+  fireEvent.press(screen.getByText('Saya Mengerti'));
   expect(screen.getByRole('button', {name: 'Lamar sekarang', disabled: false})).toBeTruthy();
 });

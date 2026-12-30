@@ -5,7 +5,7 @@ import {IdentityNotice, NikWarning} from '../../IdentityNotice';
 
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 
-it.each(['personal', 'edit', 'onboarding', 'apply'] as const)('shows the short bordered notice in %s', variant => {
+it.each(['edit', 'onboarding', 'apply'] as const)('shows the short bordered notice in %s', variant => {
   const screen = render(<IdentityNotice variant={variant} />);
   const box = StyleSheet.flatten(screen.getByTestId('identity-notice').props.style);
   expect(box).toMatchObject({borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 12});
@@ -13,10 +13,10 @@ it.each(['personal', 'edit', 'onboarding', 'apply'] as const)('shows the short b
   expect(StyleSheet.flatten(text.props.style)).toMatchObject({color: '#1E3A8A', fontSize: 12});
 });
 
-it('opens the identity editor from the profile notice', () => {
+it.each(['profile', 'personal'] as const)('opens the identity editor from the %s notice', variant => {
   const onEdit = jest.fn();
-  const screen = render(<IdentityNotice variant="profile" onEdit={onEdit} />);
-  expect(screen.getByText('Lengkapi Data NIK & KTP')).toBeTruthy();
+  const screen = render(<IdentityNotice variant={variant} onEdit={onEdit} />);
+  if (variant === 'profile') expect(screen.getByText('Lengkapi Data NIK & KTP')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', {name: 'Lengkapi NIK / KTP'}));
   expect(onEdit).toHaveBeenCalledTimes(1);
 });

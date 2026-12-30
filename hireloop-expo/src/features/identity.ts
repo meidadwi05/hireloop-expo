@@ -1,4 +1,4 @@
-export const identityNotice = 'silahkan lengkapi NIK dan unggah KTP apabila sudah tersedia';
+export const identityNotice = 'Silakan lengkapi NIK dan unggah KTP apabila sudah tersedia.';
 
 export type VacancyRules = {
   requireNik?: boolean;
@@ -9,17 +9,19 @@ export type VacancyRules = {
   ageLabel?: string;
 };
 
+export function minimumAge(job: VacancyRules) {
+  const years = job.minAge ?? 0;
+  const months = Math.max(0, Math.min(11, job.minAgeMonths ?? 0));
+  return years * 12 + months >= 217 ? {min: years, months} : {min: 18, months: 1};
+}
+
 export function ageError(birth: string | null | undefined, job: VacancyRules, today = new Date()) {
   const [year, month, day] = (birth ?? '').trim().slice(0, 10).split('-').map(Number);
   const date = new Date(year, month - 1, day);
   if (!year || date.getMonth() !== month - 1 || date.getDate() !== day) {
     return 'Tanggal lahir belum tersedia di profil Anda sehingga usia tidak dapat diverifikasi.';
   }
-  const years = job.minAge ?? 0;
-  const extraMonths = Math.max(0, Math.min(11, job.minAgeMonths ?? 0));
-  const useVacancy = years * 12 + extraMonths >= 18 * 12 + 1;
-  const min = useVacancy ? years : 18;
-  const months = useVacancy ? extraMonths : 1;
+  const {min, months} = minimumAge(job);
   if (today < new Date(year + min, month - 1 + months, day)) {
     return 'Usia minimal untuk lowongan ini adalah ' + min + ' tahun' + (months ? ' ' + months + ' bulan.' : '.');
   }

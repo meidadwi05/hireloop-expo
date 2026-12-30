@@ -74,7 +74,12 @@ export function PhotoField({application, savedUri, avatar, limit = 5, disabled, 
             onError={() => setFailedUri(uri)} resizeMode={avatar ? 'cover' : 'contain'} style={avatar ? a.circle : a.photo} />
           : avatar ? <Ionicons name="person" size={30} color="#A5B6D1" /> :
           <>
-            <Ionicons name="id-card" color="#709DE0" size={44} />
+            <View style={a.idCard} accessible={false}>
+              <View style={a.portrait}><Ionicons name="person" color="#4274BB" size={18} /></View>
+              <View style={{flex: 1, gap: 4}}>
+                <View style={a.idLine} /><View style={a.idLine} /><View style={[a.idLine, {width: '65%'}]} />
+              </View>
+            </View>
             <Text style={a.title}>Unggah atau ambil foto KTP Anda</Text>
             <Text style={a.meta}>JPG, PNG, WebP, maksimal {limit} MB</Text>
           </>}
@@ -122,6 +127,9 @@ const a = StyleSheet.create({
   meta: {fontFamily: 'PlusJakartaSans_400Regular', color: '#425069', fontSize: 11, lineHeight: 16},
   circle: {alignSelf: 'center', width: 64, height: 64, borderRadius: 32, overflow: 'hidden', backgroundColor: '#EEF3F9', alignItems: 'center', justifyContent: 'center'},
   drop: {borderRadius: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: '#A9B9CF', backgroundColor: '#F8FAFD', padding: 10, alignItems: 'center', gap: 3},
+  idCard: {width: 62, height: 40, marginVertical: 4, borderWidth: 2, borderColor: '#8CB4E8', borderRadius: 7, backgroundColor: '#C7DFFB', flexDirection: 'row', gap: 5, alignItems: 'center', paddingHorizontal: 5},
+  portrait: {backgroundColor: '#E0EEFF', padding: 2, borderRadius: 4},
+  idLine: {height: 3, borderRadius: 2, backgroundColor: '#6898D6'},
   photo: {width: '100%', height: 130},
   camera: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 42, padding: 8, borderRadius: 8, backgroundColor: '#2563EB'},
   white: {fontFamily: 'PlusJakartaSans_600SemiBold', color: '#FFFFFF', fontSize: 13},
