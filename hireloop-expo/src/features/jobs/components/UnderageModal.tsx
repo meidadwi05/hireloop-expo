@@ -4,8 +4,8 @@ import {Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native
 import {minimumAge, type VacancyRules} from '../../identity';
 import {JOBS_FONTS as fonts} from './jobs.ui';
 
-function formatAge(years: number, months: number) {
-  return years + ' tahun' + (months ? ' ' + months + ' bulan' : '');
+function formatAge(years: number) {
+  return years + ' tahun';
 }
 
 export function currentAge(birth?: string | null, today = new Date()) {
@@ -13,13 +13,13 @@ export function currentAge(birth?: string | null, today = new Date()) {
   const date = new Date(year, month - 1, day);
   if (!year || date.getMonth() !== month - 1 || date.getDate() !== day || date > today) return 'Belum tersedia';
   const total = (today.getFullYear() - year) * 12 + today.getMonth() + 1 - month - Number(today.getDate() < day);
-  return formatAge(Math.floor(total / 12), total % 12);
+  return formatAge(Math.floor(total / 12));
 }
 
 export type AgeNotice = {birth?: string | null; job: VacancyRules; message: string};
 
 export function UnderageModal({notice, close}: {notice: AgeNotice; close: () => void}) {
-  const {min, months} = minimumAge(notice.job);
+  const min = Number(notice.message.match(/minimal.*?(\d+) tahun/i)?.[1]) || minimumAge(notice.job).min;
   return (
     <Modal transparent visible animationType="fade" onRequestClose={close}>
       <View style={s.backdrop}>
@@ -27,7 +27,7 @@ export function UnderageModal({notice, close}: {notice: AgeNotice; close: () => 
           <ScrollView contentContainerStyle={s.content} bounces={false}>
             <View style={s.icon}><Ionicons name="warning" size={32} color="#D97706" /></View>
             <Text accessibilityRole="header" style={s.title}>Persyaratan Usia Belum Sesuai</Text>
-            <Text style={s.message}>{notice.message}</Text>
+            <Text style={s.message}>Usia minimal untuk lowongan ini adalah {formatAge(min)}.</Text>
             <View style={s.summary}>
               <View style={s.row}>
                 <Text style={s.label}>Usia Anda</Text>
@@ -35,7 +35,7 @@ export function UnderageModal({notice, close}: {notice: AgeNotice; close: () => 
               </View>
               <View style={[s.row, s.divider]}>
                 <Text style={s.label}>Minimal</Text>
-                <Text style={s.value}>{formatAge(min, months)}</Text>
+                <Text style={s.value}>{formatAge(min)}</Text>
               </View>
             </View>
             <Pressable accessibilityRole="button" onPress={close} style={({pressed}) => [s.button, pressed && s.pressed]}>

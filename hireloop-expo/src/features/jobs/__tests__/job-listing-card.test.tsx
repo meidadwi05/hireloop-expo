@@ -130,16 +130,16 @@ it('uses the latest birth date after profile updates and ignores stale data on f
   await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
 });
 
-it('counts completed calendar months for the age comparison', () => {
-  expect(currentAge('2008-01-10', new Date(2025, 8, 10))).toBe('17 tahun 8 bulan');
-  expect(currentAge('2008-01-10', new Date(2025, 8, 9))).toBe('17 tahun 7 bulan');
+it('shows completed years for the age comparison', () => {
+  expect(currentAge('2008-01-10', new Date(2025, 8, 10))).toBe('17 tahun');
+  expect(currentAge('2008-01-10', new Date(2025, 0, 9))).toBe('16 tahun');
 });
 
 it('keeps Lamar enabled and shows an age popup only after tapping', () => {
   const onApply = jest.fn();
   const screen = render(<JobListingCard iconLayout={iconLayout} job={job} birthDate="2020-01-01"
     saved={false} onApply={onApply} onOpen={jest.fn()} onShare={jest.fn()} onToggleSaved={jest.fn()} />);
-  const message = 'Usia minimal untuk lowongan ini adalah 18 tahun 1 bulan.';
+  const message = 'Usia minimal untuk lowongan ini adalah 18 tahun.';
   expect(screen.queryByText(message)).toBeNull();
   fireEvent.press(screen.getByRole('button', {name: 'Lamar sekarang', disabled: false}));
   expect(screen.getByText(message)).toBeTruthy();

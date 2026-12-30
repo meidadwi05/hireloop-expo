@@ -135,13 +135,13 @@ it('never asks for an already stored KTP when the vacancy requires it', async ()
 it('shows an age popup before identity completion and leaves apply available', async () => {
   const screen = renderDetail([], {nik: false, ktp: false, avatar: false}, true, '2020-01-01');
   fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang', disabled: false}));
-  expect(await screen.findByText('Usia minimal untuk lowongan ini adalah 18 tahun 1 bulan.')).toBeTruthy();
+  expect(await screen.findByText('Usia minimal untuk lowongan ini adalah 18 tahun.')).toBeTruthy();
   expect(screen.queryByText('Lengkapi Identitas & Profil')).toBeNull();
   expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
   expect(jobsApi.apply).not.toHaveBeenCalled();
   expect(screen.getByText('Persyaratan Usia Belum Sesuai')).toBeTruthy();
   expect(screen.getByText('Usia Anda')).toBeTruthy();
-  expect(screen.getByText('18 tahun 1 bulan')).toBeTruthy();
+  expect(screen.getByText('18 tahun')).toBeTruthy();
   fireEvent.press(screen.getByText('Saya Mengerti'));
   expect(screen.getByRole('button', {name: 'Lamar sekarang', disabled: false})).toBeTruthy();
 });
