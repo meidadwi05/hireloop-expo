@@ -130,7 +130,7 @@ export const onboardingApi = {
     };
   },
 
-  async uploadKtp(input: ImageUploadInput, mode: 'onboarding' | 'preview' = 'onboarding'): Promise<KtpUploadResult> {
+  async uploadKtp(input: ImageUploadInput, mode: 'submit' | 'preview' = 'preview'): Promise<KtpUploadResult> {
     const body = new FormData();
     await appendUpload(body, 'image', input);
     // Never send a previous path: the OCR endpoint deletes that file.
@@ -142,7 +142,14 @@ export const onboardingApi = {
     });
     const root = record(response.data);
     const data = record(root.data ?? root);
-    return {path: String(data.ktp_path ?? ''), url: String(data.ktp_url ?? ''), extracted: record(data.extracted) as KtpExtractedData};
+    const raw = record(data.extracted) as KtpExtractedData;
+    const extracted = {...raw, nik: String(raw.nik ?? '').replace(/\D/g, '')};
+    if (root.success === false || extracted.nik.length !== 16) {
+      throw new Error(String(root.message && root.success === false ? root.message : 'NIK tidak terbaca. Pilih foto KTP yang lebih jelas.'));
+    }
+    if (mode === 'preview') return {path: '', url: '', extracted};
+    if (!data.ktp_path) throw new Error('Foto KTP belum tersimpan. Silakan coba lagi.');
+    return {path: String(data.ktp_path), url: String(data.ktp_url ?? ''), extracted};
   },
 
   async uploadAvatar(input: ImageUploadInput): Promise<AvatarUploadResult> {

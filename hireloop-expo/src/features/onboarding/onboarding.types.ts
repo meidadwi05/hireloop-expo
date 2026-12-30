@@ -85,6 +85,7 @@ export type MasterOption = {
 export type OnboardingDraft = {
   email: string;
   nik: string;
+  previewKtp?: {input: import('./api/onboarding.api').ImageUploadInput; nik: string};
   noKtp: boolean;
   ktpPath: string;
   ktpUrl: string;

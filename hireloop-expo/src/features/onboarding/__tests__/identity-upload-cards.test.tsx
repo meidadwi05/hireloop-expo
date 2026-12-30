@@ -93,6 +93,21 @@ describe('card upload identitas onboarding', () => {
     expect(screen.getByTestId('avatar-photo-trigger')).toBeTruthy();
   });
 
+  it('allows removing an unsaved preview and leaves the camera available', () => {
+    const dispatch = jest.fn();
+    const input = {uri: 'file:///ktp.jpg', name: 'ktp.jpg', mimeType: 'image/jpeg'};
+    const nik = '1234567890123456';
+    const screen = render(<PersonalDataStep
+      draft={{...createEmptyOnboardingDraft('Andi'), nik, previewKtp: {input, nik}}}
+      dispatch={dispatch} majorOptions={[]} onNext={jest.fn()} runAction={jest.fn()}
+    />);
+    expect(screen.getByTestId('ktp-camera-trigger')).toBeTruthy();
+    expect(screen.getByLabelText('Pratinjau KTP')).toBeTruthy();
+    fireEvent.press(screen.getByText('Hapus pratinjau'));
+    expect(dispatch).toHaveBeenCalledWith({type: 'set-field', field: 'previewKtp', value: undefined});
+    expect(dispatch).toHaveBeenCalledWith({type: 'set-field', field: 'nik', value: ''});
+  });
+
   it('membuka galeri ketika ikon KTP ditekan', async () => {
     const screen = render(
       <PersonalDataStep

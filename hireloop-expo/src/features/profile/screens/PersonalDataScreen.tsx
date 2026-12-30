@@ -125,6 +125,7 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
   const [initialDraft] = useState<PersonalDraft>(() => personalDraftFromProfile(profile));
   const [draft, setDraft] = useState<PersonalDraft>(() => initialDraft);
   const {refreshUser} = useAuth();
+  const [previewNik, setPreviewNik] = useState('');
   const [pending, setPending] = useState<UploadInput>();
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState('');
@@ -139,15 +140,21 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
   });
   async function selectKtp(input?: UploadInput) {
     if (profile.ktpUrl) return;
+    if (previewNik && !profile.nik) {
+      setDraft(current => current.nik === previewNik ? {...current, nik: ''} : current);
+    }
+    setPreviewNik('');
     setPending(input);
     setScanError('');
     if (!input) return;
     setScanning(true);
     try {
       const {extracted} = await onboardingApi.uploadKtp(input, 'preview');
+      if (profile.nik && extracted.nik !== profile.nik) throw new Error('NIK pada foto tidak sesuai dengan NIK tersimpan.');
+      setPreviewNik(extracted.nik ?? '');
       setDraft(current => ({
         ...current,
-        nik: !profile.nik && current.nik === draft.nik && /^\d{16}$/.test(extracted.nik ?? '') ? extracted.nik! : current.nik,
+        nik: !profile.nik && extracted.nik ? extracted.nik : current.nik,
         fullName: current.fullName || extracted.full_name || '',
         birthDate: current.birthDate || extracted.birth_date || '',
         birthPlace: current.birthPlace || extracted.birth_place || '',
@@ -172,7 +179,8 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
     && hasRequiredAddress(draft.ktpAddress)
     && (draft.sameAsKtp || hasRequiredAddress(draft.domicileAddress)),
   );
-  const saveDisabled = scanning || !isDirty || !isValid || mutation.isPending;
+  const nikMismatch = !!previewNik && previewNik !== draft.nik;
+  const saveDisabled = nikMismatch || scanning || !isDirty || !isValid || mutation.isPending;
   function requestClose() {
     if (mutation.isPending) return;
     if (isDirty) setConfirm(true);
@@ -216,6 +224,8 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
               <Text>Foto KTP (Auto OCR)</Text>
               <PhotoField limit={7} disabled={scanning || mutation.isPending} value={pending} onChange={selectKtp} />
               {scanning && <Text>Membaca KTP...</Text>}
+              {pending && !scanning && <Text style={{color: profileColors.blue}}>Pratinjau KTP. Foto baru disimpan saat Anda menekan Simpan.</Text>}
+              {nikMismatch && <Text style={{color: '#B42318'}}>NIK harus sesuai dengan foto KTP.</Text>}
               {!!scanError && <Text style={{color: '#B42318'}}>{scanError}</Text>}
             </>}
             {!profile.nik ? <TextField tone="light" label="NIK" keyboardType="number-pad" maxLength={16} value={draft.nik} onChangeText={value => set('nik', value.replace(/\D/g, '').slice(0, 16))} /> : <Text>NIK: {profile.nik}</Text>}

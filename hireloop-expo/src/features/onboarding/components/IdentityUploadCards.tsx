@@ -6,7 +6,7 @@ import {ActivityIndicator, Image, Pressable, StyleSheet, Text, View, useWindowDi
 
 import {toAppApiError} from '../../../core/api/api-error';
 import {ActionOverlayModal, type ActionOverlay} from '../../../shared/components/ActionOverlayModal';
-import {onboardingApi, type KtpExtractedData} from '../api/onboarding.api';
+import {onboardingApi, type ImageUploadInput, type KtpExtractedData} from '../api/onboarding.api';
 import {MAX_PHOTO_MB, PHOTO_FORMATS, PhotoValidationError, photoUploadError, preparePhoto, type UploadTarget} from '../prepare-photo';
 
 const COLORS = {blue: '#087BFF', cyan: '#00D8F4', card: '#061D52', muted: '#B7C2D9', white: '#FFFFFF'} as const;
@@ -27,14 +27,16 @@ function CameraAction({label, onPress, disabled, testID}: {label: string; onPres
   );
 }
 
-export function IdentityUploadCards({initialNoKtp, onNoKtpChange, stored, ktpPath, ktpUrl, avatarUrl, onKtpUploaded, onAvatarUploaded}: {
+export function IdentityUploadCards({previewUri, onClearPreview, initialNoKtp, onNoKtpChange, stored, ktpPath, ktpUrl, avatarUrl, onKtpUploaded, onAvatarUploaded}: {
+  previewUri?: string;
+  onClearPreview: () => void;
   initialNoKtp?: boolean;
   onNoKtpChange?: (value: boolean) => void;
   stored?: boolean;
   ktpPath: string;
   ktpUrl: string;
   avatarUrl: string;
-  onKtpUploaded: (result: {path: string; url: string; extracted: KtpExtractedData}) => void;
+  onKtpUploaded: (input: ImageUploadInput, extracted: KtpExtractedData) => Promise<void>;
   onAvatarUploaded: (result: {path: string; url: string}) => void;
 }) {
   const {width} = useWindowDimensions();
@@ -74,10 +76,9 @@ export function IdentityUploadCards({initialNoKtp, onNoKtpChange, stored, ktpPat
       uploadStarted = true;
       setOverlay({kind: 'loading', message: target === 'ktp' ? 'Membaca dan memverifikasi data KTP...' : 'Mengunggah foto profil...'});
       if (target === 'ktp') {
-        const uploaded = await onboardingApi.uploadKtp(input);
-        if (!uploaded.path) throw new Error('Foto KTP belum tersimpan.');
-        onKtpUploaded(uploaded);
-        setOverlay({kind: 'success', title: 'KTP Berhasil Dibaca', message: 'Data KTP sudah diisi otomatis. Periksa kembali dan edit bila diperlukan.'});
+        const {extracted} = await onboardingApi.uploadKtp(input, 'preview');
+        await onKtpUploaded(input, extracted);
+        setOverlay({kind: 'success', title: 'KTP Berhasil Dibaca', message: 'Periksa data hasil OCR. Foto KTP baru disimpan saat Anda menyelesaikan pendaftaran.'});
       } else {
         onAvatarUploaded(await onboardingApi.uploadAvatar(input));
         setOverlay({kind: 'success', title: 'Foto Profil Tersimpan', message: 'Foto profil berhasil diunggah.'});
@@ -101,7 +102,7 @@ export function IdentityUploadCards({initialNoKtp, onNoKtpChange, stored, ktpPat
           <View style={styles.headerIcon}><Ionicons name="document-text-outline" size={19} color={COLORS.white} /></View>
           <View style={styles.headerCopy}><Text style={styles.title}>Foto KTP</Text><Text style={styles.subtitle}>{ktpLocked ? 'Foto KTP tidak dapat diubah.' : 'Isi data diri otomatis dari foto KTP'}</Text></View>
         </View>
-        {!ktpLocked && !uploading && <CheckboxField label="Tidak memiliki KTP" checked={noKtp} onChange={value => { setNoKtp(value); onNoKtpChange?.(value); }} />}
+        {!ktpLocked && !uploading && <CheckboxField label="Tidak memiliki KTP" checked={noKtp} onChange={value => { if (value) onClearPreview(); setNoKtp(value); onNoKtpChange?.(value); }} />}
         {ktpLocked ? (
           <View style={styles.dropZone}>
             {!!ktpUrl && <Image source={{uri: ktpUrl}} resizeMode="contain" style={styles.ktpPreview} />}
@@ -110,6 +111,15 @@ export function IdentityUploadCards({initialNoKtp, onNoKtpChange, stored, ktpPat
           </View>
         ) : noKtp ? null : (
           <>
+            {previewUri && (
+              <View style={styles.dropZone}>
+                <Image accessibilityLabel="Pratinjau KTP" source={{uri: previewUri}} resizeMode="contain" style={styles.ktpPreview} />
+                <Text style={styles.dropTitle}>Pratinjau KTP - Belum disimpan</Text>
+                <Pressable accessibilityRole="button" disabled={Boolean(uploading)} onPress={onClearPreview}>
+                  <Text style={{color: '#FF8B93', padding: 10}}>Hapus pratinjau</Text>
+                </Pressable>
+              </View>
+            )}
             <Pressable
               accessibilityHint="Membuka galeri untuk memilih foto KTP"
               accessibilityLabel="Pilih foto KTP dari galeri"

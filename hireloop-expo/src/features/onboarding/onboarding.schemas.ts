@@ -136,6 +136,9 @@ export function validatePersonalStep(draft: OnboardingDraft, production = false)
     : draft);
   const issues = (result.error?.issues ?? []).filter(issue =>
     !draft.domicileSameAsIdentity || issue.path[0] !== 'domicileAddress');
+  if (draft.previewKtp && draft.previewKtp.nik !== draft.nik) {
+    issues.unshift({code: 'custom', path: ['nik'], message: 'NIK harus sesuai dengan foto KTP yang dipilih.'});
+  }
   if (production && !draft.nik) {
     issues.unshift({code: 'custom', path: ['nik'], message: 'Masukkan 16 digit NIK untuk pendaftaran kandidat produksi.'});
   }

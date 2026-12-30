@@ -28,6 +28,20 @@ describe('onboardingApi OCR KTP', () => {
     },
   };
 
+  it('normalizes OCR separators and ignores remote paths in preview', async () => {
+    post.mockResolvedValueOnce({data: {data: {ktp_path: 'ignore', extracted: {nik: '1234 5678-9012 3456'}}}});
+    const result = await onboardingApi.uploadKtp({uri: 'blob:test', file: new Blob(['photo']), name: 'test.jpg', mimeType: 'image/jpeg'});
+    expect(result).toEqual({path: '', url: '', extracted: {nik: '1234567890123456'}});
+  });
+
+  it('defaults to preview and rejects unreadable NIK', async () => {
+    const input = {uri: 'blob:test', file: new Blob(['photo'], {type: 'image/jpeg'}), name: 'photo.jpg', mimeType: 'image/jpeg'};
+    post.mockResolvedValueOnce({data: {success: true, data: {extracted: {nik: '123'}}}});
+    await expect(onboardingApi.uploadKtp(input)).rejects.toThrow('NIK tidak terbaca');
+    expect(formDataValue(post.mock.calls[0][1] as FormData, 'preview_only')).toBe('1');
+    expect(formDataValue(post.mock.calls[0][1] as FormData, 'defer_nik_save')).toBeUndefined();
+  });
+
   it('previews OCR without persisting a KTP', async () => {
     await onboardingApi.uploadKtp({uri: 'blob:photo', file: new Blob(['photo'], {type: 'image/jpeg'}), name: 'photo.jpg', mimeType: 'image/jpeg'}, 'preview');
     expect(formDataValue(post.mock.calls[0][1] as FormData, 'preview_only')).toBe('1');
@@ -54,7 +68,7 @@ describe('onboardingApi OCR KTP', () => {
       name: 'ktp.jpg',
       mimeType: 'image/jpeg',
       file,
-    });
+    }, 'submit');
 
     expect(result.extracted.nik).toBe('3275010101900001');
     expect(post).toHaveBeenCalledWith(

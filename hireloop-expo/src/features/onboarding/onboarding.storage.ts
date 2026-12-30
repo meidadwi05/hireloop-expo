@@ -33,7 +33,11 @@ export async function loadOnboardingDraft(userId: number | string): Promise<Stor
 }
 
 export async function saveOnboardingDraft(userId: number | string, step: OnboardingState['step'], draft: OnboardingDraft) {
-  const value: StoredOnboardingDraft = {version: DRAFT_VERSION, savedAt: Date.now(), step, draft};
+  // The local photo URI / browser Blob is only valid for the current session.
+  const {previewKtp, ...fields} = draft;
+  const value: StoredOnboardingDraft = {
+    version: DRAFT_VERSION, savedAt: Date.now(), step: previewKtp ? 1 : step, draft: fields,
+  };
   await AsyncStorage.setItem(storageKey(userId), JSON.stringify(value));
 }
 

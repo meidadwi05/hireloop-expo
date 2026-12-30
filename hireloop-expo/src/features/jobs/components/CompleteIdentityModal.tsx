@@ -19,6 +19,7 @@ type Props = {
 
 export function CompleteIdentityModal({identity, visible, onClose, onSaved}: Props) {
   const [nik, setNik] = useState('');
+  const [previewNik, setPreviewNik] = useState('');
   const [ktp, setKtp] = useState<UploadInput>();
   const [avatar, setAvatar] = useState<UploadInput>();
   const [saving, setSaving] = useState(false);
@@ -26,13 +27,16 @@ export function CompleteIdentityModal({identity, visible, onClose, onSaved}: Pro
   const [scanning, setScanning] = useState(false);
   async function chooseKtp(input?: UploadInput) {
     setError('');
+    if (previewNik && nik === previewNik) setNik('');
+    setPreviewNik('');
     setKtp(input);
     if (!input) return;
     setScanning(true);
     try {
       const {extracted} = await onboardingApi.uploadKtp(input, 'preview');
       const digits = String(extracted.nik ?? '').replace(/\D/g, '');
-      if (identity.nik && digits.length === 16) setNik(digits);
+      setPreviewNik(digits);
+      if (identity.nik) setNik(digits);
     } catch (err) {
       setKtp(undefined);
       setError(toAppApiError(err).message);
@@ -40,7 +44,8 @@ export function CompleteIdentityModal({identity, visible, onClose, onSaved}: Pro
       setScanning(false);
     }
   }
-  const disabled = saving || scanning || (identity.nik && nik.length !== 16) || (identity.ktp && !ktp) || (identity.avatar && !avatar);
+  const nikMismatch = identity.nik && !!previewNik && nik !== previewNik;
+  const disabled = nikMismatch || saving || scanning || (identity.nik && nik.length !== 16) || (identity.ktp && !ktp) || (identity.avatar && !avatar);
   async function save() {
     if (disabled) return;
     setSaving(true);
@@ -75,7 +80,9 @@ export function CompleteIdentityModal({identity, visible, onClose, onSaved}: Pro
               <TextInput editable={!scanning && !saving} accessibilityLabel="NIK" keyboardType="number-pad" maxLength={16} placeholder="16 digit NIK"
                 value={nik} onChangeText={value => setNik(value.replace(/\D/g, ''))} style={s.body} />
             </View>}
-            {identity.ktp && <PhotoField value={ktp} onChange={chooseKtp} disabled={saving || scanning} />}
+            {identity.ktp && <PhotoField limit={7} value={ktp} onChange={chooseKtp} disabled={saving || scanning} />}
+            {ktp && !scanning && <Text style={s.body}>Pratinjau KTP. Foto baru disimpan saat Anda menekan Simpan dan Lanjutkan.</Text>}
+            {nikMismatch && <Text style={{color: '#B42318'}}>NIK harus sesuai dengan foto KTP.</Text>}
             {scanning && <Text style={s.body}>Memeriksa foto KTP...</Text>}
             {identity.avatar && <PhotoField avatar value={avatar} onChange={setAvatar} disabled={saving} />}
             {!!error && <Text accessibilityRole="alert" style={{color: '#B42318'}}>{error}</Text>}

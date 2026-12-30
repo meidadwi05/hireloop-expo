@@ -158,7 +158,7 @@ export function OnboardingScreen() {
       if (localDraft) {
         const storedKtp = server.ktpPath || server.ktpUrl || user?.identity?.ktp
           ? {ktpPath: server.ktpPath, ktpUrl: server.ktpUrl}
-          : {};
+          : {ktpPath: '', ktpUrl: ''};
         dispatch({type: 'hydrate', draft: {...localDraft.draft, ...storedKtp, nik: savedNik || localDraft.draft.nik || '', email: localDraft.draft.email || user?.email || ''}});
         dispatch({type: 'set-step', step: localDraft.step});
       } else if (currentData) {
@@ -277,7 +277,7 @@ export function OnboardingScreen() {
         notify('error', 'Periksa Nomor HP', phone.message);
         return;
       }
-      if (production) setNikLocked(true);
+      if (production && !state.draft.previewKtp) setNikLocked(true);
       setOverlay(null);
       dispatch({type: 'set-step', step: 2});
     } catch (error) {
@@ -305,7 +305,11 @@ export function OnboardingScreen() {
     }, async () => {
       dispatch({type: 'submitting', value: true});
       try {
-        await onboarding.submit(state.draft, production);
+        await onboarding.submit(state.draft, production, path => {
+          setNikLocked(true);
+          dispatch({type: 'set-field', field: 'ktpPath', value: path});
+          dispatch({type: 'set-field', field: 'previewKtp', value: undefined});
+        });
         await clearRegisterContactDraft().catch(() => undefined);
       } finally {
         dispatch({type: 'submitting', value: false});

@@ -15,10 +15,15 @@ import {onboardingKeys} from '../onboarding.keys';
 import type {OnboardingDraft} from '../onboarding.types';
 
 // A KTP may have been saved from another session since this draft was opened.
-async function protectStoredKtp(draft: OnboardingDraft) {
-  if (!draft.ktpPath) return draft;
+async function prepareFinalKtp(draft: OnboardingDraft) {
+  const preview = draft.previewKtp;
+  if (!preview) return draft.ktpPath ? {...draft, ktpPath: ''} : draft;
+  if (draft.nik !== preview.nik) throw new Error('NIK tidak sesuai dengan pratinjau KTP.');
   const candidate = await authApi.getCurrentUser();
-  return candidate.identity?.ktp ? {...draft, ktpPath: ''} : draft;
+  if (candidate.identity?.ktp) throw new Error('KTP sudah tersimpan. Muat ulang profil Anda.');
+  const uploaded = await onboardingApi.uploadKtp(preview.input, 'submit');
+  if (uploaded.extracted.nik !== preview.nik) throw new Error('NIK berubah. Periksa kembali foto KTP.');
+  return {...draft, ktpPath: uploaded.path};
 }
 
 export function useOnboarding(refreshUser: () => Promise<unknown>) {
@@ -46,14 +51,22 @@ export function useOnboarding(refreshUser: () => Promise<unknown>) {
   const savePersonal = useMutation({
     mutationFn: async ({draft, production}: {draft: OnboardingDraft; production: boolean}) => {
       const phone = await onboardingApi.checkPhone(draft.phone);
-      if (phone.available && production) await onboardingApi.submitProductionStep(1, toProductionPersonalPayload(await protectStoredKtp(draft)));
+      if (phone.available && production && !draft.previewKtp) {
+        await onboardingApi.submitProductionStep(1, toProductionPersonalPayload({...draft, ktpPath: ''}));
+      }
       return phone;
     },
   });
   const submit = useMutation({
-    mutationFn: async ({draft, production}: {draft: OnboardingDraft; production: boolean}) => production
-      ? onboardingApi.submitProductionStep(4, toProductionWorkPayload(draft))
-      : onboardingApi.complete(toOnboardingPayload(await protectStoredKtp(draft))),
+    mutationFn: async ({draft, production, onStored}: {draft: OnboardingDraft; production: boolean; onStored?: (path: string) => void}) => {
+      const finalDraft = await prepareFinalKtp(draft);
+      if (!production) return onboardingApi.complete(toOnboardingPayload(finalDraft));
+      if (draft.previewKtp) {
+        await onboardingApi.submitProductionStep(1, toProductionPersonalPayload(finalDraft));
+        onStored?.(finalDraft.ktpPath);
+      }
+      return onboardingApi.submitProductionStep(4, toProductionWorkPayload(finalDraft));
+    },
   });
 
   return {
@@ -68,9 +81,9 @@ export function useOnboarding(refreshUser: () => Promise<unknown>) {
         throw toAppApiError(error);
       }
     },
-    submit: async (draft: OnboardingDraft, production: boolean) => {
+    submit: async (draft: OnboardingDraft, production: boolean, onStored?: (path: string) => void) => {
       try {
-        return await submit.mutateAsync({draft, production});
+        return await submit.mutateAsync({draft, production, onStored});
       } catch (error) {
         throw toAppApiError(error);
       }

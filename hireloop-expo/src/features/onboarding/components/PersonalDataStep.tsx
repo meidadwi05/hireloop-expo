@@ -13,6 +13,7 @@ import {EducationModal} from './EducationModal';
 import {AddField, CheckboxField, SelectField, TextField} from './FormControls';
 import {IdentityUploadCards} from './IdentityUploadCards';
 import {onboardingApi, type KtpExtractedData} from '../api/onboarding.api';
+import {PhotoValidationError} from '../prepare-photo';
 import {resolveKtpAddress} from '../ktp-ocr';
 import {ConfirmActionModal} from './ConfirmActionModal';
 import {ActionOverlayModal, type ActionOverlay} from '../../../shared/components/ActionOverlayModal';
@@ -109,10 +110,16 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
           setField('avatarPath', result.path);
           setField('avatarUrl', result.url);
         }}
-        onKtpUploaded={result => {
-          setField('ktpPath', result.path);
-          setField('ktpUrl', result.url);
-          void applyOcr(result.extracted);
+        previewUri={draft.previewKtp?.input.uri}
+        onClearPreview={() => {
+          if (!nikLocked && draft.previewKtp?.nik === draft.nik) setField('nik', '');
+          setField('previewKtp', undefined);
+        }}
+        onKtpUploaded={async (input, extracted) => {
+          const nik = String(extracted.nik);
+          if (nikLocked && nik !== draft.nik) throw new PhotoValidationError('KTP Tidak Sesuai', 'NIK pada foto tidak sesuai dengan NIK tersimpan.');
+          setField('previewKtp', {input, nik});
+          await applyOcr(extracted);
         }}
       />
       {errors.avatarPath || errors.ktpPath ? <Text style={styles.inlineError}>{errors.avatarPath || errors.ktpPath}</Text> : null}

@@ -6,11 +6,12 @@ import {onboardingApi} from '../api/onboarding.api';
 import {useOnboarding} from '../hooks/use-onboarding';
 import {createEmptyOnboardingDraft} from '../onboarding.types';
 
-jest.mock('../../auth/api/auth.api', () => ({authApi: {}}));
+jest.mock('../../auth/api/auth.api', () => ({authApi: {getCurrentUser: async () => ({identity: {ktp: false}})}}));
 jest.mock('../../master-data/api/master-data.api', () => ({masterDataApi: {list: async () => []}}));
 jest.mock('../api/onboarding.api', () => ({onboardingApi: {
   getCurrent: async () => ({}),
   checkPhone: jest.fn(),
+  uploadKtp: jest.fn(),
   submitStep: jest.fn(),
   submitProductionStep: jest.fn(),
   complete: jest.fn(),
@@ -44,6 +45,21 @@ it('blocks production submission on a duplicate phone number', async () => {
     expect((await result.current.savePersonal(draft, true)).available).toBe(false);
   });
   expect(onboardingApi.submitProductionStep).not.toHaveBeenCalled();
+});
+
+it.each([false, true])('delays KTP persistence until the final action (production %s)', async production => {
+  const result = setup(true);
+  const input = {uri: 'file:///test.jpg', name: 'test.jpg', mimeType: 'image/jpeg'};
+  const preview = {...draft, previewKtp: {input, nik: draft.nik}};
+  jest.mocked(onboardingApi.uploadKtp).mockResolvedValueOnce({path: 'ktp/final.jpg', url: '', extracted: {nik: draft.nik}});
+  await act(async () => { await result.current.savePersonal(preview, production); });
+  expect(onboardingApi.uploadKtp).not.toHaveBeenCalled();
+  expect(onboardingApi.submitProductionStep).not.toHaveBeenCalled();
+  await act(async () => { await result.current.submit(preview, production); });
+  expect(onboardingApi.uploadKtp).toHaveBeenCalledWith(input, 'submit');
+  const payload = expect.objectContaining({ktp_path: 'ktp/final.jpg'});
+  if (production) expect(onboardingApi.submitProductionStep).toHaveBeenCalledWith(1, payload);
+  else expect(onboardingApi.complete).toHaveBeenCalledWith(payload);
 });
 
 it('preserves the production step contract', async () => {
