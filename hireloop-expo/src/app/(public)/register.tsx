@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
 import {router} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -25,6 +25,8 @@ import {goBackOrReplace} from '../../core/navigation/go-back-or-replace';
 import {authApi} from '../../features/auth/api/auth.api';
 import {useAuth} from '../../features/auth/auth-provider';
 import {type RegisterFormErrors, validateRegisterForm} from '../../features/auth/register-validation';
+import {detectEmailDomainTypo} from '../../features/auth/email-domain-typo';
+import {normalizePhone, validPhone} from '../../features/onboarding/phone';
 import {saveRegisterContactDraft} from '../../features/auth/register-draft.storage';
 import {withMinimumDelay} from '../../shared/utils/with-minimum-delay';
 
@@ -94,6 +96,18 @@ export default function RegisterRoute() {
     const timer = setInterval(() => setCountdown((current) => Math.max(0, current - 1)), 1000);
     return () => clearInterval(timer);
   }, [countdown, dialog]);
+
+  const suggestion = useMemo(() => detectEmailDomainTypo(email), [email]);
+  const changeEmail = (value: string) => {
+    setEmail(value);
+    setErrors(current => ({...current, email: undefined}));
+  };
+  const changePhone = (value: string) => {
+    const next = normalizePhone(value).slice(0, 15);
+    setPhone(next);
+    const invalid = next && !['0', '6', '62'].includes(next) && !next.startsWith('628');
+    setErrors(current => ({...current, phone: invalid ? 'Tolong masukkan nomor HP yang valid' : undefined}));
+  };
 
   const submitRegister = async () => {
     const nextErrors: FieldErrors = validateRegisterForm({firstName, lastName, phone, email, password, confirmation});
@@ -222,8 +236,20 @@ export default function RegisterRoute() {
           <View style={styles.card}>
             <RegisterInput label="Nama Depan" value={firstName} onChange={(value) => { setFirstName(value); setErrors((current) => ({...current, firstName: undefined})); }} placeholder="Masukkan nama depan" icon="person-outline" error={errors.firstName} />
             <RegisterInput label="Nama Belakang" value={lastName} onChange={(value) => { setLastName(value); setErrors((current) => ({...current, lastName: undefined})); }} placeholder="Masukkan nama belakang" icon="person-outline" error={errors.lastName} />
-            <RegisterInput label="Email" value={email} onChange={(value) => { setEmail(value); setErrors((current) => ({...current, email: undefined})); }} placeholder="Masukkan email" keyboardType="email-address" icon="mail-outline" error={errors.email} />
-            <RegisterInput label="Nomor Handphone" value={phone} onChange={(value) => { setPhone(value); setErrors((current) => ({...current, phone: undefined})); }} placeholder="+628 xxxxxxxxx" keyboardType="phone-pad" icon="call-outline" error={errors.phone} />
+            <RegisterInput label="Email" value={email} onChange={changeEmail} placeholder="Masukkan email" keyboardType="email-address" icon="mail-outline" error={errors.email} />
+            {suggestion && (
+              <View style={styles.suggestion}>
+                <Text style={styles.suggestionText}>Maksud Anda <Text style={{fontWeight: '700'}}>{suggestion.suggestedEmail}</Text>?</Text>
+                <Pressable accessibilityRole="button" onPress={() => changeEmail(suggestion.suggestedEmail)} style={styles.useSuggestion}>
+                  <Text style={{color: 'white', fontWeight: '700'}}>Gunakan</Text>
+                </Pressable>
+              </View>
+            )}
+            <RegisterInput label="Nomor Handphone" value={phone} onChange={changePhone}
+              onBlur={() => {
+                if (phone && !validPhone(phone)) setErrors(current => ({...current, phone: 'Tolong masukkan nomor HP yang valid'}));
+              }}
+              placeholder="628xxxxxxxxxx" keyboardType="phone-pad" icon="call-outline" error={errors.phone} />
             <RegisterInput label="Kata Sandi" value={password} onChange={(value) => { setPassword(value); setErrors((current) => ({...current, password: undefined})); }} placeholder="Masukkan kata sandi" icon="lock-closed-outline" secureTextEntry={!showPassword} onToggleSecure={() => setShowPassword((current) => !current)} error={errors.password} />
             <RegisterInput label="Konfirmasi Kata Sandi" value={confirmation} onChange={(value) => { setConfirmation(value); setErrors((current) => ({...current, confirmation: undefined})); }} placeholder="Masukkan kata sandi" icon="lock-closed-outline" secureTextEntry={!showConfirmation} onToggleSecure={() => setShowConfirmation((current) => !current)} error={errors.confirmation} />
             {!!notice && !dialog && <Text style={styles.notice}>{notice}</Text>}
@@ -332,6 +358,7 @@ type RegisterInputProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   placeholder: string;
   icon: IoniconName;
   keyboardType?: 'default' | 'email-address' | 'phone-pad';
@@ -340,7 +367,7 @@ type RegisterInputProps = {
   error?: string;
 };
 
-function RegisterInput({label, value, onChange, placeholder, icon, keyboardType = 'default', secureTextEntry, onToggleSecure, error}: RegisterInputProps) {
+function RegisterInput({label, value, onChange, onBlur, placeholder, icon, keyboardType = 'default', secureTextEntry, onToggleSecure, error}: RegisterInputProps) {
   return (
     <View style={styles.inputGroup}>
       <Text style={styles.label}>
@@ -357,6 +384,7 @@ function RegisterInput({label, value, onChange, placeholder, icon, keyboardType 
         keyboardType={keyboardType}
         leftAccessory={<Ionicons name={icon} size={21} color="#7C828A" />}
         onChangeText={onChange}
+        onBlur={onBlur}
         placeholder={placeholder}
         placeholderTextColor="#B3B8C0"
         rightAccessory={onToggleSecure ? (
@@ -392,6 +420,9 @@ const styles = StyleSheet.create({
   title: {fontFamily: 'PlusJakartaSans_800ExtraBold', fontSize: 34, color: 'white', lineHeight: 43},
   description: {fontFamily: 'PlusJakartaSans_400Regular', color: '#F0F4FF', fontSize: 14, lineHeight: 21, marginTop: 8, maxWidth: 250},
   card: {borderRadius: 30, backgroundColor: '#061A50', paddingHorizontal: 24, paddingTop: 26, paddingBottom: 30, marginHorizontal: 20, marginTop: -18},
+  suggestion: {marginTop: -8, marginBottom: 16, backgroundColor: '#FFF6DD', padding: 10, borderRadius: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8},
+  suggestionText: {color: '#783C05', flexGrow: 1, flexBasis: 150, fontSize: 13, lineHeight: 19},
+  useSuggestion: {backgroundColor: '#934407', paddingHorizontal: 12, minHeight: 44, justifyContent: 'center', borderRadius: 8},
   inputGroup: {marginBottom: 16},
   label: {fontFamily: 'PlusJakartaSans_500Medium', color: '#FFFFFF', fontSize: 13, marginBottom: 8},
   requiredMark: {color: '#FF9FA9'},
