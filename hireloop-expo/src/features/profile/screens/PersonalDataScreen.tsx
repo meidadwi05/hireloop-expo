@@ -1,4 +1,4 @@
-import {identityNotice} from '../../identity';
+import {IdentityNotice, NikWarning} from '../../IdentityNotice';
 import {useAuth} from '../../auth/auth-provider';
 import {onboardingApi} from '../../onboarding/api/onboarding.api';
 import {PhotoField, PhotoPreview} from '../components/PhotoField';
@@ -218,7 +218,7 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
         <View style={styles.sheet}>
           <View style={styles.sheetHeader}><Text style={styles.sheetTitle}>Ubah Data Diri</Text><Pressable onPress={requestClose}><Ionicons name="close" size={25} color={profileColors.ink} /></Pressable></View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
-            {(!profile.nik || !profile.ktpUrl) && <Text style={{color: profileColors.blue}}>{identityNotice}</Text>}
+            {(!profile.nik || !profile.ktpUrl) && <View><IdentityNotice variant="edit" />{!profile.nik && <NikWarning />}</View>}
             {profile.ktpUrl && <Text style={{color: profileColors.muted}}>Foto KTP sudah tersimpan dan tidak dapat diubah.</Text>}
             {!profile.ktpUrl && <>
               <Text>Foto KTP (Auto OCR)</Text>
@@ -366,10 +366,7 @@ export function PersonalDataScreen({edit = false}: {edit?: boolean} = {}) {
   return <View style={styles.screen}>
     <ProfileHeader title="Data Diri" rightIcon="pencil-outline" rightLabel="Ubah" onRightPress={() => data && setEditOpen(true)} />
     {query.isLoading || query.isError || !data ? <ScreenState loading={query.isLoading} loadingVariant="personal" error={query.isError ? toAppApiError(query.error).message : !data ? 'Data diri tidak ditemukan.' : undefined} onRetry={() => void query.refetch()} /> : <ProfilePage>
-      {(!data.nik || !data.ktpUrl) && <View style={{backgroundColor: '#EAF3FF', padding: 14, borderRadius: 14, gap: 10}}>
-        <Text style={{color: '#123C78', lineHeight: 20}}>{identityNotice}</Text>
-        <Pressable accessibilityRole="button" onPress={() => setEditOpen(true)}><Text style={{color: profileColors.blue, fontWeight: '700'}}>Lengkapi NIK / KTP</Text></Pressable>
-      </View>}
+      {(!data.nik || !data.ktpUrl) && <IdentityNotice variant="personal" />}
       <Pressable accessibilityRole="button" onPress={() => data.ktpUrl ? setPreview(true) : setEditOpen(true)}>
         <Text style={{padding: 12, color: profileColors.blue}}>{data.ktpUrl ? 'Preview KTP' : 'Unggah KTP'}</Text>
       </Pressable>

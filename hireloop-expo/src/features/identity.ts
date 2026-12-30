@@ -1,4 +1,4 @@
-export const identityNotice = 'Silakan lengkapi NIK dan unggah KTP apabila sudah tersedia. Jika belum memiliki KTP, Anda dapat menggunakan NIK yang tercantum pada Kartu Keluarga (KK) dan melengkapi dokumen KTP di kemudian hari';
+export const identityNotice = 'silahkan lengkapi NIK dan unggah KTP apabila sudah tersedia';
 
 export type VacancyRules = {
   requireNik?: boolean;

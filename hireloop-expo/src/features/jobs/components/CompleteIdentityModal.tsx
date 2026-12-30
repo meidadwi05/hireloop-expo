@@ -3,7 +3,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, {useState} from 'react';
 import {Modal, TextInput, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 
-import {identityNotice, type MissingIdentity} from '../../identity';
+import {IdentityNotice} from '../../IdentityNotice';
+import type {MissingIdentity} from '../../identity';
 import {PhotoField} from '../../profile/components/PhotoField';
 import {profileApi} from '../../profile/api/profile.api';
 import {toAppApiError} from '../../../core/api/api-error';
@@ -71,7 +72,7 @@ export function CompleteIdentityModal({identity, visible, onClose, onSaved}: Pro
                 <Ionicons name="close" size={24} color={colors.navy} />
               </Pressable>
             </View>
-            {(identity.requireNik || identity.requireKtp) && <Text style={s.body}>{identityNotice}</Text>}
+            {(identity.requireNik || identity.requireKtp) && <IdentityNotice variant="apply" />}
             {identity.requireKtp && !identity.ktp && <Text style={s.body}>Foto KTP sudah tersimpan dan tidak dapat diubah.</Text>}
             {identity.requireNik && !identity.nik && <Text style={s.body}>NIK sudah terdaftar.</Text>}
             {!identity.avatar && <Text style={s.body}>Foto profil sudah tersedia.</Text>}

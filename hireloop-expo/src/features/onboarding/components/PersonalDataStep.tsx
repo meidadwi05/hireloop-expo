@@ -1,3 +1,4 @@
+import {IdentityNotice} from '../../IdentityNotice';
 import {normalizePhone, validPhone} from '../phone';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -136,10 +137,7 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
           placeholder="Contoh: 3275010101900001"
           error={nikError || (nikCheck?.status === 'invalid' ? nikCheck.message : undefined)}
         />
-        <View style={styles.nikNotice}>
-          <Ionicons name="alert-circle-outline" size={16} color="#2563EB" style={styles.nikNoticeIcon} />
-          <Text style={styles.nikNoticeText}>silahkan lengkapi NIK dan unggah KTP apabila sudah tersedia</Text>
-        </View>
+        <IdentityNotice variant="onboarding" />
         <Text style={styles.nikWarning}>NIK tidak dapat diedit setelah disimpan.</Text>
         {!nikError && nikCheck?.status !== 'invalid' && <IdentityFeedback feedback={nikCheck} />}
         <TextField label="Nama Lengkap" required value={draft.fullName} onChangeText={value => setField('fullName', value)} placeholder="Contoh: Andi Permana" error={errors.fullName} />
@@ -221,13 +219,6 @@ const styles = StyleSheet.create({
   columnsNarrow: {flexDirection: 'column', gap: 0},
   column: {flex: 1, minWidth: 0},
   sameAddress: {marginBottom: 10},
-  nikNotice: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 10,
-    borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 12,
-    backgroundColor: '#EFF6FF', paddingHorizontal: 16, paddingVertical: 12, marginBottom: 8,
-  },
-  nikNoticeIcon: {marginTop: 2},
-  nikNoticeText: {flex: 1, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, lineHeight: 20, color: '#1E3A8A'},
   nikWarning: {color: '#FACC15', marginBottom: 14},
   itemCard: {backgroundColor: 'white', borderRadius: 11, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 9},
   itemIcon: {width: 28, height: 28, borderRadius: 14, backgroundColor: '#E8F1FF', alignItems: 'center', justifyContent: 'center'},

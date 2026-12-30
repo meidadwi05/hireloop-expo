@@ -1,4 +1,4 @@
-import {identityNotice} from '../../identity';
+import {IdentityNotice} from '../../IdentityNotice';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import {router} from 'expo-router';
@@ -187,12 +187,7 @@ export function ProfileScreen() {
               <View style={styles.metaRow}><Ionicons name="briefcase-outline" size={18} color={profileColors.blue} /><Text style={styles.metaText}>{data.experienceYears} tahun pengalaman</Text></View>
             </View>
           </ProfileCard>
-          {(!data.nik || !data.ktpUrl) && <View style={{backgroundColor: '#EAF3FF', padding: 14, borderRadius: 14, gap: 10}}>
-            <Text style={{color: '#123C78', lineHeight: 20}}>{identityNotice}</Text>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/(candidate)/profile/personal-data?edit=identity' as never)}>
-              <Text style={{color: profileColors.blue, fontWeight: '700'}}>Lengkapi NIK / KTP</Text>
-            </Pressable>
-          </View>}
+          {(!data.nik || !data.ktpUrl) && <IdentityNotice variant="profile" onEdit={() => router.push('/(candidate)/profile/personal-data?edit=identity' as never)} />}
 
           <ProfileCard>
             <View style={styles.completionHeader}><Text style={styles.cardTitle}>Kelengkapan Profil</Text><Text style={styles.completionValue}>{completion}%</Text></View>
