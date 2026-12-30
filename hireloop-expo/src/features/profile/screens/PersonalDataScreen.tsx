@@ -153,8 +153,9 @@ function PersonalEditModal({profile, visible, onClose}: {profile: CandidateProfi
         birthPlace: current.birthPlace || extracted.birth_place || '',
         gender: !profile.gender && current.gender === draft.gender && extracted.gender ? extracted.gender : current.gender,
       }));
-    } catch {
-      setScanError('KTP tidak dapat dibaca otomatis. Periksa data sebelum menyimpan.');
+    } catch (error) {
+      setPending(undefined);
+      setScanError(toAppApiError(error).message);
     } finally {
       setScanning(false);
     }

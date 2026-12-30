@@ -1,3 +1,4 @@
+import {CheckboxField} from './FormControls';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import React, {useRef, useState} from 'react';
@@ -37,12 +38,13 @@ export function IdentityUploadCards({stored, ktpPath, ktpUrl, avatarUrl, onKtpUp
   const {width} = useWindowDimensions();
   const compact = width < 390;
   const [uploading, setUploading] = useState<UploadTarget | null>(null);
+  const [noKtp, setNoKtp] = useState(false);
   const ktpLocked = Boolean(stored || ktpPath || ktpUrl);
   const selecting = useRef(false);
   const [overlay, setOverlay] = useState<ActionOverlay | null>(null);
 
   const selectImage = async (target: UploadTarget, source: 'camera' | 'library') => {
-    if (selecting.current || (target === 'ktp' && ktpLocked)) return;
+    if (selecting.current || (target === 'ktp' && (ktpLocked || noKtp))) return;
     selecting.current = true;
     let uploadStarted = false;
     try {
@@ -97,13 +99,14 @@ export function IdentityUploadCards({stored, ktpPath, ktpUrl, avatarUrl, onKtpUp
           <View style={styles.headerIcon}><Ionicons name="document-text-outline" size={19} color={COLORS.white} /></View>
           <View style={styles.headerCopy}><Text style={styles.title}>Foto KTP</Text><Text style={styles.subtitle}>{ktpLocked ? 'Foto KTP tidak dapat diubah.' : 'Isi data diri otomatis dari foto KTP'}</Text></View>
         </View>
+        {!ktpLocked && !uploading && <CheckboxField label="Tidak memiliki KTP" checked={noKtp} onChange={setNoKtp} />}
         {ktpLocked ? (
           <View style={styles.dropZone}>
             {!!ktpUrl && <Image source={{uri: ktpUrl}} resizeMode="contain" style={styles.ktpPreview} />}
             <Ionicons name="lock-closed" size={20} color="#8DBBFF" />
             <Text style={styles.dropTitle}>Foto KTP sudah terverifikasi</Text>
           </View>
-        ) : (
+        ) : noKtp ? null : (
           <>
             <Pressable
               accessibilityHint="Membuka galeri untuk memilih foto KTP"

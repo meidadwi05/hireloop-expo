@@ -188,3 +188,14 @@ describe('card upload identitas onboarding', () => {
     expect(screen.getByTestId('address-fields-Alamat Domisili').findByProps({testID: 'same-address-after-domicile'})).toBeTruthy();
   });
 });
+
+it('hides only KTP controls when the candidate has no KTP', () => {
+  const screen = render(<PersonalDataStep draft={createEmptyOnboardingDraft('Andi')} dispatch={jest.fn()}
+    majorOptions={[]} onNext={jest.fn()} runAction={jest.fn()} />);
+  fireEvent.press(screen.getByText('Tidak memiliki KTP'));
+  expect(screen.queryByTestId('ktp-photo-trigger')).toBeNull();
+  expect(screen.getByTestId('avatar-photo-trigger')).toBeTruthy();
+  expect(screen.getByLabelText('Nomor Induk Kependudukan (NIK)')).toBeTruthy();
+  fireEvent.press(screen.getByText('Tidak memiliki KTP'));
+  expect(screen.getByTestId('ktp-photo-trigger')).toBeTruthy();
+});

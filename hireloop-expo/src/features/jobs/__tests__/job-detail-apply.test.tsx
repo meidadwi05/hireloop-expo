@@ -28,7 +28,7 @@ jest.mock('../components/JobApplicationRequirementsSheet', () => {
   };
 });
 
-function renderDetail(jobApplications: Record<string, unknown>[], identity = {nik: true, ktp: true, avatar: true}, wajib_ktp = false) {
+function renderDetail(jobApplications: Record<string, unknown>[], identity = {nik: true, ktp: true, avatar: true}, wajib_ktp = false, birthDate = '1995-01-01') {
   jest.mocked(jobsApi.detail).mockResolvedValue({
     ...mapJobDetail({id: 41, wajib_ktp, title: 'Operator Produksi'}, 'project-lowongan'),
     active: true,
@@ -39,7 +39,7 @@ function renderDetail(jobApplications: Record<string, unknown>[], identity = {ni
       profile_completed_at: null, is_verified: true, prod_candidate: false, onboarding_finished: true,
       role: 'user', roles: ['user'], job_applications: jobApplications,
     },
-    blacklistInfo: null, isTier2Banned: false, isError: false, isLoading: false, isRefetching: false, refetch: jest.fn().mockResolvedValue({data: {identity, birth_date: '1995-01-01'}}),
+    blacklistInfo: null, isTier2Banned: false, isError: false, isLoading: false, isRefetching: false, refetch: jest.fn().mockResolvedValue({data: {identity, birth_date: birthDate}}),
   });
 
   const client = new QueryClient({defaultOptions: {queries: {retry: false, gcTime: Infinity}}});
@@ -128,4 +128,15 @@ it('never asks for an already stored KTP when the vacancy requires it', async ()
   expect(await screen.findByText('Ambil Foto')).toBeTruthy();
   expect(screen.queryByText('Kamera KTP')).toBeNull();
   expect(screen.queryByText('Foto KTP')).toBeNull();
+});
+
+it('shows an age popup before identity completion and leaves apply available', async () => {
+  const screen = renderDetail([], {nik: false, ktp: false, avatar: false}, true, '2020-01-01');
+  fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang', disabled: false}));
+  expect(await screen.findByText('Usia minimal untuk lowongan ini adalah 18 tahun 1 bulan.')).toBeTruthy();
+  expect(screen.queryByText('Lengkapi Identitas')).toBeNull();
+  expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
+  expect(jobsApi.apply).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText('OK'));
+  expect(screen.getByRole('button', {name: 'Lamar sekarang', disabled: false})).toBeTruthy();
 });

@@ -1,3 +1,4 @@
+import {onboardingApi} from '../../onboarding/api/onboarding.api';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, {useState} from 'react';
 import {Modal, TextInput, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
@@ -22,7 +23,24 @@ export function CompleteIdentityModal({identity, visible, onClose, onSaved}: Pro
   const [avatar, setAvatar] = useState<UploadInput>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const disabled = saving || (identity.nik && nik.length !== 16) || (identity.ktp && !ktp) || (identity.avatar && !avatar);
+  const [scanning, setScanning] = useState(false);
+  async function chooseKtp(input?: UploadInput) {
+    setError('');
+    setKtp(input);
+    if (!input) return;
+    setScanning(true);
+    try {
+      const {extracted} = await onboardingApi.uploadKtp(input, 'preview');
+      const digits = String(extracted.nik ?? '').replace(/\D/g, '');
+      if (identity.nik && digits.length === 16) setNik(digits);
+    } catch (err) {
+      setKtp(undefined);
+      setError(toAppApiError(err).message);
+    } finally {
+      setScanning(false);
+    }
+  }
+  const disabled = saving || scanning || (identity.nik && nik.length !== 16) || (identity.ktp && !ktp) || (identity.avatar && !avatar);
   async function save() {
     if (disabled) return;
     setSaving(true);
@@ -49,12 +67,16 @@ export function CompleteIdentityModal({identity, visible, onClose, onSaved}: Pro
               </Pressable>
             </View>
             {(identity.requireNik || identity.requireKtp) && <Text style={s.body}>{identityNotice}</Text>}
+            {identity.requireKtp && !identity.ktp && <Text style={s.body}>Foto KTP sudah tersimpan dan tidak dapat diubah.</Text>}
+            {identity.requireNik && !identity.nik && <Text style={s.body}>NIK sudah terdaftar.</Text>}
+            {!identity.avatar && <Text style={s.body}>Foto profil sudah tersedia.</Text>}
             {identity.nik && <View style={s.card}>
               <Text style={s.heading}>Nomor Induk Kependudukan (NIK)</Text>
-              <TextInput accessibilityLabel="NIK" keyboardType="number-pad" maxLength={16} placeholder="16 digit NIK"
+              <TextInput editable={!scanning && !saving} accessibilityLabel="NIK" keyboardType="number-pad" maxLength={16} placeholder="16 digit NIK"
                 value={nik} onChangeText={value => setNik(value.replace(/\D/g, ''))} style={s.body} />
             </View>}
-            {identity.ktp && <PhotoField value={ktp} onChange={setKtp} disabled={saving} />}
+            {identity.ktp && <PhotoField value={ktp} onChange={chooseKtp} disabled={saving || scanning} />}
+            {scanning && <Text style={s.body}>Memeriksa foto KTP...</Text>}
             {identity.avatar && <PhotoField avatar value={avatar} onChange={setAvatar} disabled={saving} />}
             {!!error && <Text accessibilityRole="alert" style={{color: '#B42318'}}>{error}</Text>}
             <Pressable accessibilityRole="button" disabled={disabled} onPress={save} style={[s.button, s.primary, disabled && {opacity: 0.45}]}>

@@ -1,3 +1,4 @@
+import {normalizePhone} from '../phone';
 import {Platform} from 'react-native';
 
 import {httpClient} from '../../../core/api/http-client';
@@ -151,6 +152,15 @@ export const onboardingApi = {
     const root = record(response.data);
     const data = record(root.data ?? root);
     return {path: String(data.avatar_path ?? ''), url: String(data.avatar_url ?? '')};
+  },
+
+  async checkPhone(raw: string) {
+    const phone = normalizePhone(raw);
+    const response = await httpClient.get('/prod-candidate/onboarding/check-phone', {params: {phone}});
+    const root = record(response.data);
+    const data = record(root.data ?? root);
+    const available = data.available === true;
+    return {phone, available, message: String(data.message || (available ? 'Nomor HP tersedia.' : 'Nomor HP tidak tersedia.'))};
   },
 
   async checkNik(nik: string): Promise<NikAvailabilityResult> {

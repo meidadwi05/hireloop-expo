@@ -1,3 +1,4 @@
+import {useApplicationAge} from '../features/jobs/components/use-application-age';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {ActionChevron} from '../shared/components/ActionChevron';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -600,12 +601,13 @@ export function RecentApplicationsCard({applications, containerWidth = 390, onOp
   );
 }
 
-export function JobCard({compact = false, job, width, saved, applied = false, applyBlocked = false, onApply, onOpen, onShare, onToggleSaved}: {
+export function JobCard({birthDate, compact = false, job, width, saved, applied = false, applyBlocked = false, onApply, onOpen, onShare, onToggleSaved}: {
   compact?: boolean;
   job: JobCardModel;
   width: number;
   saved: boolean;
   applied?: boolean;
+  birthDate?: string | null;
   applyBlocked?: boolean;
   onApply: () => void;
   onOpen: () => void;
@@ -616,6 +618,7 @@ export function JobCard({compact = false, job, width, saved, applied = false, ap
   const {overflowLabel, visibleSkills} = getJobCardSkillDisplay(job.skills);
   const workMode = job.workType || 'On Site';
   const applyButton = getJobCardApplyState(applied, applyBlocked);
+  const age = useApplicationAge();
   const applyUnavailable = applied || applyBlocked || !job.active;
 
   const cardContent = (
@@ -727,13 +730,16 @@ export function JobCard({compact = false, job, width, saved, applied = false, ap
         {cardContent}
       </Pressable>
 
+      {age.popup}
       <View style={[styles.jobButtons, compact && styles.jobButtonsCompact]}>
         <Pressable
           accessibilityLabel={applyButton.accessibilityLabel}
           accessibilityRole="button"
           accessibilityState={{disabled: applyUnavailable}}
           disabled={applyUnavailable}
-          onPress={onApply}
+          onPress={() => {
+            if (birthDate === undefined || !age.blocks(job, birthDate)) onApply();
+          }}
           style={[styles.applyButton, compact && styles.jobActionButtonCompact, !job.active && !applied && styles.disabledApplyButton]}
           testID="dashboard-job-apply-button"
         >
@@ -786,6 +792,7 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
   const {hydrated: savedHydrated, isSaved, savedCount, toggleSaved} = useSavedJobs();
   const cardWidth = responsive.jobCardWidth;
   const summaryLoading = applicationsLoading || interviewsLoading || !savedHydrated;
+  const birthDate = (candidate ?? initialUser).birth_date;
   const applyBlocked = isCandidateTier2Banned(candidate ?? initialUser);
 
   const recommendationContent = useMemo(() => {
@@ -820,6 +827,7 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
             width={cardWidth}
             saved={isSaved(job.key)}
             applied={appliedJobKeys.has(job.key)}
+            birthDate={birthDate}
             applyBlocked={applyBlocked}
             onApply={() => router.push({pathname: '/(candidate)/jobs/[source]/[id]', params: {source: job.source, id: String(job.id)}} as never)}
             onOpen={() => router.push({pathname: '/(candidate)/jobs/[source]/[id]', params: {source: job.source, id: String(job.id)}} as never)}
@@ -832,7 +840,7 @@ export default function DashboardHome({initialUser, onEvaluationClose, onNavigat
         ))}
       </ScrollView>
     );
-  }, [applications, applyBlocked, cardWidth, isSaved, jobs, jobsLoading, responsive.compact, toggleSaved]);
+  }, [applications, applyBlocked, birthDate, cardWidth, isSaved, jobs, jobsLoading, responsive.compact, toggleSaved]);
 
   return (
     <View

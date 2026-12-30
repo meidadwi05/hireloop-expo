@@ -1,9 +1,9 @@
-import {ageError} from '../../identity';
+import {useApplicationAge} from './use-application-age';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {ActionChevron} from '../../../shared/components/ActionChevron';
 import {LinearGradient} from 'expo-linear-gradient';
 import React, {useState} from 'react';
-import {Alert, Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 import type {CandidateJobCard} from '../jobs.types';
 import {getJobCardApplyState} from '../job-card-apply';
@@ -52,7 +52,7 @@ export function JobListingCard({
   const applyButton = getJobCardApplyState(applied, applyBlocked);
   const applyUnavailable = applied || applyBlocked || !job.active;
 
-  const ageWarning = birthDate ? ageError(birthDate, job) : '';
+  const age = useApplicationAge();
   const cardContent = (
     <>
       <View style={styles.header}>
@@ -63,7 +63,6 @@ export function JobListingCard({
           <Text numberOfLines={2} style={styles.title}>{job.title}</Text>
           <Text numberOfLines={1} style={styles.company}>{job.company}</Text>
           {!!job.ageLabel && <Text style={styles.company}>{job.ageLabel}</Text>}
-          {!!ageWarning && <Text style={{color: '#B42318', fontSize: 12}}>{ageWarning}</Text>}
         </View>
         <View style={styles.actions}>
           <Pressable
@@ -188,13 +187,16 @@ export function JobListingCard({
         {cardContent}
       </Pressable>
 
+      {age.popup}
       <View style={[styles.buttons, compact && styles.buttonsCompact]}>
         <Pressable
           accessibilityLabel={applyButton.accessibilityLabel}
           accessibilityRole="button"
           accessibilityState={{disabled: applyUnavailable}}
           disabled={applyUnavailable}
-          onPress={() => ageWarning ? Alert.alert('Persyaratan usia', ageWarning) : onApply()}
+          onPress={() => {
+            if (birthDate === undefined || !age.blocks(job, birthDate)) onApply();
+          }}
           style={({pressed}) => [styles.applyButton, compact && styles.buttonCompact, pressed && styles.buttonPressed, !job.active && !applied && styles.disabled]}
           testID="job-listing-apply-button"
         >

@@ -97,3 +97,9 @@ describe('onboardingApi OCR KTP', () => {
     expect(post).not.toHaveBeenCalled();
   });
 });
+
+it('checks the normalized phone number against current accounts', async () => {
+  jest.mocked(httpClient.get).mockResolvedValueOnce({data: {available: false, message: 'Nomor sudah terdaftar'}});
+  await expect(onboardingApi.checkPhone('0812-3456-7890')).resolves.toMatchObject({available: false, message: 'Nomor sudah terdaftar'});
+  expect(httpClient.get).toHaveBeenCalledWith('/prod-candidate/onboarding/check-phone', {params: {phone: '6281234567890'}});
+});

@@ -92,7 +92,7 @@ export const currentUserResponseSchema = z.object({
       identity: {
         nik: /^\d{16}$/.test(String(production?.nik_ktp || nik || '').trim()),
         ktp: present(production?.ktp_path) || present(ktp_path) || present(ktp_url),
-        avatar: present(production?.avatar_path) || present(avatar_path) || (!user.prod_candidate && present(user.avatar_url)),
+        avatar: present(production?.avatar_path) || present(avatar_path) || present(user.avatar_url),
       },
     };
   }),

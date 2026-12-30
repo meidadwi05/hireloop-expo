@@ -47,6 +47,8 @@ export function useOnboarding(refreshUser: () => Promise<unknown>) {
   });
   const savePersonal = useMutation({
     mutationFn: async ({draft, production}: {draft: OnboardingDraft; production: boolean}) => {
+      const phone = await onboardingApi.checkPhone(draft.phone);
+      if (!phone.available) throw new Error(phone.message);
       if (production) return onboardingApi.submitProductionStep(1, toProductionPersonalPayload(await protectStoredKtp(draft)));
       await onboardingApi.submitStep(1, toRegularPersonalPayload(draft));
       return onboardingApi.submitStep(2, toRegularEducationPayload(draft));

@@ -175,13 +175,13 @@ export function mapJobCard(entry: unknown, index = 0): CandidateJobCard {
   const selectionOnly = status === 'selection_only' ||
     (source === 'project-lowongan' && status !== 'closed' && job.can_public_apply === false);
   const active = !selectionOnly && (source === 'project-lowongan'
-    ? ['published', 'scheduled'].includes(status)
+    ? (status === '' || ['published', 'scheduled'].includes(status)) && asText(project.status_project).toLowerCase() !== 'tidak aktif'
     : status === '' || (status === 'published' && job.is_active_hiring !== false));
 
   return {
     id,
-    requireNik: asBoolean(job.wajib_nik),
-    requireKtp: asBoolean(job.wajib_ktp),
+    requireNik: source === 'project-lowongan' && asBoolean(job.wajib_nik),
+    requireKtp: source === 'project-lowongan' && asBoolean(job.wajib_ktp),
     minAge: asOptionalNumber(job.usia_minimal),
     minAgeMonths: asOptionalNumber(job.usia_minimal_bulan),
     maxAge: asOptionalNumber(job.usia_maximal ?? job.usia_maksimal),

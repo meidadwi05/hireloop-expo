@@ -1,4 +1,4 @@
-import {normalizePhone} from './phone';
+import {validPhone} from './phone';
 import {z} from 'zod';
 
 import type {OnboardingDraft} from './onboarding.types';
@@ -86,7 +86,7 @@ export const personalStepSchema = z.object({
     return age !== null && age >= 15 && age <= 100;
   }, 'Usia harus antara 15 sampai 100 tahun'),
   maritalStatus: z.enum(['single', 'married', 'other'], {message: 'Status pernikahan wajib dipilih'}),
-  phone: z.string().refine(value => /^628\d{8,12}$/.test(normalizePhone(value)), 'Tolong masukkan nomor HP yang valid'),
+  phone: z.string().refine(validPhone, 'Tolong masukkan nomor HP yang valid'),
   identityAddress: addressSchema,
   domicileAddress: addressSchema,
   domicileSameAsIdentity: z.boolean(),

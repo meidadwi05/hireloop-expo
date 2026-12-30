@@ -1,3 +1,4 @@
+import {normalizePhone, validPhone} from '../phone';
 import {identityNotice} from '../../identity';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -39,6 +40,22 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
   const [educationToRemove, setEducationToRemove] = useState<EducationDraft | null>(null);
   const [localOverlay, setLocalOverlay] = useState<ActionOverlay | null>(null);
   const [nikCheck, setNikCheck] = useState<{status: 'idle' | 'checking' | 'valid' | 'warning' | 'invalid' | 'error'; message: string}>({status: 'idle', message: ''});
+  const phone = normalizePhone(draft.phone);
+  const [phoneCheck, setPhoneCheck] = useState<{phone: string; available: boolean; message: string}>();
+  useEffect(() => {
+    if (!validPhone(phone)) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void onboardingApi.checkPhone(phone).then(result => {
+        if (active) setPhoneCheck(result);
+      }).catch(error => {
+        if (active) setPhoneCheck({phone, available: false, message: toAppApiError(error).message});
+      });
+    }, 450);
+    return () => { active = false; clearTimeout(timer); };
+  }, [phone]);
+  const checked = phoneCheck?.phone === phone ? phoneCheck : undefined;
+  const wrongPrefix = phone && !['0', '6', '62'].includes(phone) && !phone.startsWith('628');
   const nikRequestId = useRef(0);
   const age = useMemo(() => calculateAge(draft.birthDate), [draft.birthDate]);
   const birthDateLimits = useMemo(() => {
@@ -166,7 +183,11 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
       </View>
       <TextField label="Usia" disabled value={age === null ? '-' : String(age)} />
       <SelectField label="Status Pernikahan" required value={draft.maritalStatus} onChange={value => setField('maritalStatus', value as OnboardingDraft['maritalStatus'])} options={maritalOptions} placeholder="Pilih status pernikahan" error={errors.maritalStatus} />
-      <TextField label="No. Handphone / WhatsApp" required value={draft.phone} onChangeText={value => setField('phone', value)} keyboardType="phone-pad" placeholder="08xxxxxxxxxx" error={errors.phone} />
+      <TextField label="No. Handphone / WhatsApp" required value={phone}
+        onChangeText={value => setField('phone', normalizePhone(value).slice(0, 15))}
+        keyboardType="phone-pad" placeholder="628xxxxxxxxxx"
+        error={wrongPrefix ? 'Tolong masukkan nomor HP yang valid' : checked && !checked.available ? checked.message : errors.phone} />
+      {checked?.available && <Text style={styles.nikStatusText}>{checked.message}</Text>}
       <AddressFields label="Alamat KTP" value={draft.identityAddress} onChange={address => dispatch({type: 'set-address', target: 'identityAddress', address})} error={errors.identityAddress} />
       <AddressFields
         label="Alamat Domisili"

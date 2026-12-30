@@ -1,11 +1,12 @@
 import {isAxiosError} from 'axios';
-import {ageError, identityFromError, missingIdentity, type MissingIdentity} from '../../identity';
+import {useApplicationAge} from './use-application-age';
+import {identityFromError, missingIdentity, type MissingIdentity} from '../../identity';
 import {profileKeys} from '../../profile/profile.keys';
 import {CompleteIdentityModal} from './CompleteIdentityModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import {LinearGradient} from 'expo-linear-gradient';
-import {Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
+import {Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {StatusBar} from 'expo-status-bar';
 import React, {useMemo, useState} from 'react';
@@ -38,6 +39,7 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
   const {width} = useWindowDimensions();
   const containerWidth = Math.min(width, 720);
   const queryClient = useQueryClient();
+  const age = useApplicationAge();
   const applyAccess = useCandidateApplyAccess();
   const [requirementsVisible, setRequirementsVisible] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -82,12 +84,7 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
         setFeedback('Anda masih memiliki kontrak kerja aktif.');
         return;
       }
-      const reason = ageError(candidate.birth_date, latest.data);
-      if (reason) {
-        setFeedback(reason);
-        Alert.alert('Persyaratan usia', reason);
-        return;
-      }
+      if (age.blocks(latest.data, candidate.birth_date)) return;
       const missing = missingIdentity(candidate.identity, latest.data);
       if (missing) setIdentity(missing);
       else setRequirementsVisible(true);
@@ -288,6 +285,7 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
           )}
         </View>
       </ScrollView>
+      {age.popup}
       {identity && (
         <CompleteIdentityModal
           identity={identity}

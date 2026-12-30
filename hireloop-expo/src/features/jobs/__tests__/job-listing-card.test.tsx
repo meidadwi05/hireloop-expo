@@ -113,3 +113,25 @@ describe('JobListingCard', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 });
+
+it('keeps Lamar enabled and shows an age popup only after tapping', () => {
+  const onApply = jest.fn();
+  const screen = render(<JobListingCard iconLayout={iconLayout} job={job} birthDate="2020-01-01"
+    saved={false} onApply={onApply} onOpen={jest.fn()} onShare={jest.fn()} onToggleSaved={jest.fn()} />);
+  const message = 'Usia minimal untuk lowongan ini adalah 18 tahun 1 bulan.';
+  expect(screen.queryByText(message)).toBeNull();
+  fireEvent.press(screen.getByRole('button', {name: 'Lamar sekarang', disabled: false}));
+  expect(screen.getByText(message)).toBeTruthy();
+  expect(onApply).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText('OK'));
+  expect(screen.queryByText(message)).toBeNull();
+  expect(screen.getByRole('button', {name: 'Lamar sekarang', disabled: false})).toBeTruthy();
+});
+
+it('does not block ordinary postings based on the project age floor', () => {
+  const onApply = jest.fn();
+  const screen = render(<JobListingCard iconLayout={iconLayout} job={{...job, source: 'job-posting'}} birthDate="2020-01-01"
+    saved={false} onApply={onApply} onOpen={jest.fn()} onShare={jest.fn()} onToggleSaved={jest.fn()} />);
+  fireEvent.press(screen.getByText('Lamar sekarang'));
+  expect(onApply).toHaveBeenCalledTimes(1);
+});
