@@ -27,13 +27,13 @@ export function calculateAge(birthDate: string, today = new Date()): number | nu
 const addressSchema = z.object({
   addressLine: z.string().trim().min(1, 'Detail alamat wajib diisi'),
   provinceCode: z.string().min(1, 'Provinsi wajib dipilih'),
-  provinceName: z.string().min(1),
+  provinceName: z.string(),
   regencyCode: z.string().min(1, 'Kota/kabupaten wajib dipilih'),
-  regencyName: z.string().min(1),
+  regencyName: z.string(),
   districtCode: z.string().min(1, 'Kecamatan wajib dipilih'),
-  districtName: z.string().min(1),
+  districtName: z.string(),
   villageCode: z.string().min(1, 'Kelurahan/desa wajib dipilih'),
-  villageName: z.string().min(1),
+  villageName: z.string(),
   postalCode: z.string(),
 });
 
@@ -75,13 +75,13 @@ export const experienceSchema = z.object({
 });
 
 export const personalStepSchema = z.object({
-  nik: z.literal('').or(z.string().regex(/^\d{16}$/, 'NIK harus tepat 16 digit angka')),
+  nik: z.string().regex(/^(?:\d{16})?$/, 'NIK harus terdiri dari tepat 16 digit angka'),
   ktpPath: z.string(),
-  avatarPath: z.string().min(1, 'Foto profil wajib diunggah'),
-  fullName: z.string().trim().min(3, 'Nama lengkap minimal 3 karakter'),
+  avatarPath: z.string().trim().min(1, 'Pas foto profil wajib diunggah'),
+  fullName: z.string().trim().min(1, 'Nama lengkap wajib diisi').min(3, 'Nama lengkap minimal 3 karakter'),
   gender: z.enum(['male', 'female'], {message: 'Jenis kelamin wajib dipilih'}),
   birthPlace: z.string().trim().min(1, 'Tempat lahir wajib diisi'),
-  birthDate: z.string().refine(isValidIsoDate, 'Tanggal lahir tidak valid').refine(value => {
+  birthDate: z.string().min(1, 'Tanggal lahir wajib diisi').refine(isValidIsoDate, 'Tanggal lahir tidak valid').refine(value => {
     const age = calculateAge(value);
     return age !== null && age >= 15 && age <= 100;
   }, 'Usia harus antara 15 sampai 100 tahun'),
@@ -104,13 +104,13 @@ export const workStepSchema = z.object({
   certifications: z.array(z.object({
     id: z.string(),
     type: z.enum(['document', 'certification']),
-    name: z.string().trim().min(1),
+    name: z.string().trim().min(1, 'Nama dokumen wajib diisi'),
     issuer: z.string().trim(),
     issuedDate: optionalIsoDate,
     expiredDate: optionalIsoDate,
     noExpiry: z.boolean(),
-    credentialId: z.string(),
-    remotePath: z.string().min(1),
+    credentialId: z.string().max(255, 'ID kredensial maksimal 255 karakter'),
+    remotePath: z.string().min(1, 'Dokumen wajib diunggah'),
     originalName: z.string().optional(),
     mimeType: z.string().optional(),
     fileSize: z.number().optional(),
@@ -121,7 +121,7 @@ export const workStepSchema = z.object({
       context.addIssue({code: 'custom', path: ['expiredDate'], message: 'Tanggal kedaluwarsa harus setelah tanggal terbit'});
     }
   })),
-  availability: z.enum(['available', 'actively_looking'], {message: 'Status ketersediaan wajib dipilih'}),
+  availability: z.enum(['available', 'actively_looking'], {message: 'Status ketersediaan kerja wajib dipilih'}),
   acceptedTerms: z.literal(true, {message: 'Persetujuan wajib dicentang'}),
   acceptedMatching: z.literal(true, {message: 'Persetujuan wajib dicentang'}),
 }).superRefine((data, context) => {
@@ -131,12 +131,15 @@ export const workStepSchema = z.object({
 });
 
 export function validatePersonalStep(draft: OnboardingDraft, production = false) {
+  const result = personalStepSchema.safeParse(draft.domicileSameAsIdentity
+    ? {...draft, domicileAddress: draft.identityAddress}
+    : draft);
+  const issues = (result.error?.issues ?? []).filter(issue =>
+    !draft.domicileSameAsIdentity || issue.path[0] !== 'domicileAddress');
   if (production && !draft.nik) {
-    return {success: false as const, error: new z.ZodError([{
-      code: 'custom', path: ['nik'], message: 'Masukkan 16 digit NIK untuk pendaftaran kandidat produksi.',
-    }])};
+    issues.unshift({code: 'custom', path: ['nik'], message: 'Masukkan 16 digit NIK untuk pendaftaran kandidat produksi.'});
   }
-  return personalStepSchema.safeParse(draft);
+  return issues.length ? {success: false as const, error: new z.ZodError(issues)} : result;
 }
 
 export function validateWorkStep(draft: OnboardingDraft) {

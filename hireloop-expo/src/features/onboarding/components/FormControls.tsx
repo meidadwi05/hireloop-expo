@@ -51,7 +51,7 @@ export function TextField({label, required, error, disabled, multiline, style, t
         placeholderTextColor="#B6BCC7"
         disabledContainerStyle={styles.inputDisabled}
       />
-      {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
+      {error ? <Text style={[styles.error, tone === 'light' && styles.lightError]} accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
   );
 }
@@ -126,7 +126,7 @@ export function SelectField({label, value, options, onChange, placeholder, requi
         <Text numberOfLines={1} style={[styles.selectText, !selected && styles.placeholder]}>{selected?.label ?? placeholder}</Text>
         <Ionicons name="chevron-down" size={20} color="#111827" />
       </FormFieldPressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, tone === 'light' && styles.lightError]}>{error}</Text> : null}
       {open && presentation === 'inline' ? (
         <View style={styles.inlineSelect} testID={`inline-options-${label}`}>
           {searchField}
@@ -206,6 +206,7 @@ const styles = StyleSheet.create({
   inputDisabled: {backgroundColor: '#D2CED0'},
   inputTextDisabled: {color: '#5E626B'},
   inputError: {borderColor: C.error},
+  lightError: {color: '#B91C1C'},
   error: {fontFamily: F.regular, color: '#FF8B93', fontSize: 11, lineHeight: 16},
   select: {minHeight: 54, borderRadius: 11, paddingHorizontal: 15, borderColor: '#E0E5EC', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12},
   selectText: {flex: 1, fontFamily: F.regular, color: '#111827', fontSize: 14},

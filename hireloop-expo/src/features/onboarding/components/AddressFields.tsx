@@ -18,12 +18,14 @@ function normalizeOptions(input: unknown): MasterOption[] {
   }).filter(option => option.value && option.label);
 }
 
-export function AddressFields({label, value, onChange, disabled, error, afterAddressLine, tone = 'dark'}: {
+export function AddressFields({label, value, onChange, disabled, error, errors, errorPrefix, afterAddressLine, tone = 'dark'}: {
   label: string;
   value: AddressDetail;
   onChange: (value: AddressDetail) => void;
   disabled?: boolean;
   error?: string;
+  errors?: Record<string, string>;
+  errorPrefix?: string;
   afterAddressLine?: React.ReactNode;
   tone?: 'dark' | 'light';
 }) {
@@ -38,13 +40,13 @@ export function AddressFields({label, value, onChange, disabled, error, afterAdd
 
   return (
     <View>
-      <TextField tone={tone} groupStyle={afterAddressLine ? styles.addressLineWithSlot : undefined} label={label} required multiline disabled={disabled} value={value.addressLine} onChangeText={addressLine => onChange({...value, addressLine})} placeholder={`Alamat sesuai ${label.replace('Alamat ', '')}`} error={error} />
+      <TextField tone={tone} groupStyle={afterAddressLine ? styles.addressLineWithSlot : undefined} label={label} required multiline disabled={disabled} value={value.addressLine} onChangeText={addressLine => onChange({...value, addressLine})} placeholder={`Alamat sesuai ${label.replace('Alamat ', '')}`} error={error || errors?.[errorPrefix + '.addressLine']} />
       {afterAddressLine}
-      <SelectField tone={tone} label="Provinsi" required searchable disabled={disabled || provinces.isLoading} value={value.provinceCode} options={provinces.data ?? []} onChange={next => setOption('provinceCode', 'provinceName', provinces.data ?? [], next, {regencyCode: '', regencyName: '', districtCode: '', districtName: '', villageCode: '', villageName: '', postalCode: ''})} placeholder={provinces.isLoading ? 'Memuat provinsi...' : 'Pilih provinsi'} />
-      <SelectField tone={tone} label="Kota / Kabupaten" required searchable disabled={disabled || !value.provinceCode || regencies.isLoading} value={value.regencyCode} options={regencies.data ?? []} onChange={next => setOption('regencyCode', 'regencyName', regencies.data ?? [], next, {districtCode: '', districtName: '', villageCode: '', villageName: '', postalCode: ''})} placeholder="Pilih kota / kabupaten" />
-      <SelectField tone={tone} label="Kecamatan" required searchable disabled={disabled || !value.regencyCode || districts.isLoading} value={value.districtCode} options={districts.data ?? []} onChange={next => setOption('districtCode', 'districtName', districts.data ?? [], next, {villageCode: '', villageName: '', postalCode: ''})} placeholder="Pilih kecamatan" />
-      <SelectField tone={tone} label="Kelurahan / Desa" required searchable disabled={disabled || !value.districtCode || villages.isLoading} value={value.villageCode} options={villages.data ?? []} onChange={next => setOption('villageCode', 'villageName', villages.data ?? [], next, {})} placeholder="Pilih kelurahan / desa" />
-      <TextField tone={tone} label="Kode Pos" disabled={disabled} value={value.postalCode} onChangeText={postalCode => onChange({...value, postalCode})} placeholder="Kode pos" keyboardType="number-pad" />
+      <SelectField tone={tone} label="Provinsi" required searchable disabled={disabled || provinces.isLoading} error={errors?.[errorPrefix + '.provinceCode']} value={value.provinceCode} options={provinces.data ?? []} onChange={next => setOption('provinceCode', 'provinceName', provinces.data ?? [], next, {regencyCode: '', regencyName: '', districtCode: '', districtName: '', villageCode: '', villageName: '', postalCode: ''})} placeholder={provinces.isLoading ? 'Memuat provinsi...' : 'Pilih provinsi'} />
+      <SelectField tone={tone} label="Kota / Kabupaten" required searchable disabled={disabled || !value.provinceCode || regencies.isLoading} error={errors?.[errorPrefix + '.regencyCode']} value={value.regencyCode} options={regencies.data ?? []} onChange={next => setOption('regencyCode', 'regencyName', regencies.data ?? [], next, {districtCode: '', districtName: '', villageCode: '', villageName: '', postalCode: ''})} placeholder="Pilih kota / kabupaten" />
+      <SelectField tone={tone} label="Kecamatan" required searchable disabled={disabled || !value.regencyCode || districts.isLoading} error={errors?.[errorPrefix + '.districtCode']} value={value.districtCode} options={districts.data ?? []} onChange={next => setOption('districtCode', 'districtName', districts.data ?? [], next, {villageCode: '', villageName: '', postalCode: ''})} placeholder="Pilih kecamatan" />
+      <SelectField tone={tone} label="Kelurahan / Desa" required searchable disabled={disabled || !value.districtCode || villages.isLoading} error={errors?.[errorPrefix + '.villageCode']} value={value.villageCode} options={villages.data ?? []} onChange={next => setOption('villageCode', 'villageName', villages.data ?? [], next, {})} placeholder="Pilih kelurahan / desa" />
+      <TextField tone={tone} label="Kode Pos" disabled={disabled} error={errors?.[errorPrefix + '.postalCode']} value={value.postalCode} onChangeText={postalCode => onChange({...value, postalCode})} placeholder="Kode pos" keyboardType="number-pad" />
       {failedQuery ? (
         <Pressable accessibilityRole="button" onPress={() => { void failedQuery.refetch(); }} style={styles.retry}>
           <Text style={styles.retryText}>Data wilayah gagal dimuat. Coba lagi</Text>

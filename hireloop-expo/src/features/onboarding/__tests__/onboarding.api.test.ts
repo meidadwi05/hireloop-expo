@@ -7,6 +7,13 @@ jest.mock('../../../core/api/http-client', () => ({
   httpClient: {get: jest.fn(), post: jest.fn()},
 }));
 
+it.each(['checkEmail', 'checkPhone'] as const)('preserves account history for %s', async method => {
+  jest.mocked(httpClient.get).mockResolvedValueOnce({data: {data: {available: true, has_blacklist: true, status: 'reused_deleted', message: 'Riwayat akun'}}});
+  await expect(onboardingApi[method](method === 'checkEmail' ? 'test@example.com' : '081234567890')).resolves.toMatchObject({
+    available: true, hasBlacklist: true, status: 'reused_deleted', message: 'Riwayat akun',
+  });
+});
+
 describe('onboardingApi OCR KTP', () => {
   const post = jest.mocked(httpClient.post);
 

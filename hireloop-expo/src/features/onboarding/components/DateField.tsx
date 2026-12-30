@@ -42,7 +42,7 @@ export function DateField({label, value, onChange, required, error, disabled, to
         <Text style={[styles.value, !value && styles.placeholder, disabled && styles.disabledText]}>{value ? displayDate(value) : DATE_FIELD_PLACEHOLDER}</Text>
         <View style={styles.iconButton}><Ionicons name="calendar-outline" size={21} color={disabled ? '#7A8190' : '#172036'} /></View>
       </FormFieldPressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, tone === 'light' && styles.lightError]}>{error}</Text> : null}
       {open ? (
         <DatePickerCalendarModal
           label={label}
@@ -70,5 +70,6 @@ const styles = StyleSheet.create({
   disabled: {backgroundColor: '#D2CED0'},
   disabledText: {color: '#5E626B'},
   errorBorder: {borderColor: '#FF5B67'},
+  lightError: {color: '#B91C1C'},
   error: {fontFamily: 'PlusJakartaSans_400Regular', color: '#FF8B93', fontSize: 11, lineHeight: 16},
 });

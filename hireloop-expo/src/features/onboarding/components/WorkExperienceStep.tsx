@@ -77,6 +77,7 @@ export function WorkExperienceStep({draft, dispatch, skills, experienceOptions, 
       <SelectField label="Status Ketersediaan Kerja" required error={errors.availability} value={draft.availability} onChange={value => setField('availability', value as OnboardingDraft['availability'])} options={availabilityOptions} placeholder="Pilih status ketersediaan" />
 
       <AddField label="Dokumen & Sertifikasi (Opsional)" placeholder={draft.certifications.length ? 'Tambah berkas lainnya' : 'Belum ada berkas ditambahkan'} onPress={() => openCertification()} />
+      {errors.certifications ? <Text style={styles.inlineError}>{errors.certifications}</Text> : null}
       {draft.certifications.map(item => (
         <View key={item.id} style={styles.itemCard}>
           <View style={styles.itemIcon}><Ionicons name={item.type === 'document' ? 'document-text' : 'ribbon'} size={17} color="#0B66EE" /></View>
@@ -90,9 +91,9 @@ export function WorkExperienceStep({draft, dispatch, skills, experienceOptions, 
 
       <View style={styles.consentBox}>
         <CheckboxField required label="Saya memahami dan bersedia mengikuti ketentuan yang berlaku." checked={draft.acceptedTerms} onChange={value => setField('acceptedTerms', value)} />
-        {errors.acceptedTerms ? <Text style={styles.inlineError}>{errors.acceptedTerms}</Text> : null}
+        {errors.acceptedTerms ? <Text style={styles.consentError}>{errors.acceptedTerms}</Text> : null}
         <CheckboxField required label="Saya bersedia dipertimbangkan untuk posisi yang sesuai dengan profil saya." checked={draft.acceptedMatching} onChange={value => setField('acceptedMatching', value)} />
-        {errors.acceptedMatching ? <Text style={styles.inlineError}>{errors.acceptedMatching}</Text> : null}
+        {errors.acceptedMatching ? <Text style={styles.consentError}>{errors.acceptedMatching}</Text> : null}
       </View>
       <View style={styles.actions}>
         <Pressable disabled={submitting} accessibilityRole="button" onPress={onBack} style={styles.backButton}><Text style={styles.backText}>Kembali</Text></Pressable>
@@ -139,5 +140,6 @@ const styles = StyleSheet.create({
   finishButton: {flex: 1, height: 55, borderRadius: 11, overflow: 'hidden'},
   gradient: {flex: 1, alignItems: 'center', justifyContent: 'center'},
   finishText: {fontFamily: 'PlusJakartaSans_600SemiBold', color: 'white', fontSize: 14},
+  consentError: {color: '#FF8B93', fontSize: 12, lineHeight: 18},
   inlineError: {fontFamily: 'PlusJakartaSans_400Regular', color: '#FF8B93', fontSize: 11, marginTop: -14, marginBottom: 14},
 });

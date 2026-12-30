@@ -49,7 +49,7 @@ export function SkillMultiSelect({options, selected, onToggle, onToggleCustom, e
         </View>
         <Ionicons name="chevron-down" size={19} color="#172036" />
       </FormFieldPressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, tone === 'light' && styles.lightError]}>{error}</Text> : null}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={styles.overlay}>
           <View style={styles.modal}>
@@ -92,6 +92,7 @@ const styles = StyleSheet.create({
   chip: {flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#EEF5FF', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5},
   chipText: {fontFamily: 'PlusJakartaSans_400Regular', color: '#4C8CFF', fontSize: 11},
   placeholder: {fontFamily: 'PlusJakartaSans_400Regular', color: '#B6BCC7', fontSize: 13},
+  lightError: {color: '#B91C1C'},
   error: {fontFamily: 'PlusJakartaSans_400Regular', color: '#FF8B93', fontSize: 11},
   overlay: {flex: 1, backgroundColor: 'rgba(1,5,20,0.78)', justifyContent: 'center', padding: 12},
   modal: {backgroundColor: 'white', borderRadius: 22, width: '100%', maxWidth: 430, maxHeight: '82%', alignSelf: 'center', padding: 18},

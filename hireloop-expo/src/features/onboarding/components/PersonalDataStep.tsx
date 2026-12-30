@@ -1,11 +1,11 @@
 import {normalizePhone, validPhone} from '../phone';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import {Pressable, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 
 import {calculateAge} from '../onboarding.schemas';
-import {toAppApiError} from '../../../core/api/api-error';
+import {IdentityFeedback, useIdentityCheck} from './IdentityFeedback';
 import type {EducationDraft, MasterOption, OnboardingAction, OnboardingDraft, RunOnboardingAction} from '../onboarding.types';
 import {AddressFields} from './AddressFields';
 import {DateField} from './DateField';
@@ -39,29 +39,17 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
   const [editingEducation, setEditingEducation] = useState<EducationDraft | null>(null);
   const [educationToRemove, setEducationToRemove] = useState<EducationDraft | null>(null);
   const [localOverlay, setLocalOverlay] = useState<ActionOverlay | null>(null);
-  const [nikCheck, setNikCheck] = useState<{status: 'idle' | 'checking' | 'valid' | 'warning' | 'invalid' | 'error'; message: string}>({status: 'idle', message: ''});
   const phone = normalizePhone(draft.phone);
-  const [phoneCheck, setPhoneCheck] = useState<{phone: string; available: boolean; message: string}>();
-  useEffect(() => {
-    if (!validPhone(phone)) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      void onboardingApi.checkPhone(phone).then(result => {
-        if (active) setPhoneCheck(result);
-      }).catch(error => {
-        if (active) setPhoneCheck({phone, available: false, message: toAppApiError(error).message});
-      });
-    }, 450);
-    return () => { active = false; clearTimeout(timer); };
-  }, [phone]);
-  const checked = phoneCheck?.phone === phone ? phoneCheck : undefined;
-  const wrongPrefix = phone && !['0', '6', '62'].includes(phone) && !phone.startsWith('628');
-  const nikRequestId = useRef(0);
+  const nikCheck = useIdentityCheck(!nikLocked && /^\d{16}$/.test(draft.nik) ? draft.nik : '', 'NIK', onboardingApi.checkNik);
+  const emailCheck = useIdentityCheck(draft.email.trim(), 'email', onboardingApi.checkEmail);
+  const phoneCheck = useIdentityCheck(validPhone(phone) ? phone : '', 'nomor HP', onboardingApi.checkPhone);
+  const phoneError = errors.phone || (phone && !validPhone(phone) ? 'Tolong masukkan nomor HP yang valid' : undefined);
+  const nikError = errors.nik || (draft.nik && draft.nik.length !== 16 ? 'NIK harus terdiri dari tepat 16 digit angka' : undefined);
   const age = useMemo(() => calculateAge(draft.birthDate), [draft.birthDate]);
   const birthDateLimits = useMemo(() => {
     const today = new Date();
     return {
-      minimumDate: new Date(today.getFullYear() - 100, today.getMonth(), today.getDate(), 12),
+      minimumDate: new Date(today.getFullYear() - 101, today.getMonth(), today.getDate() + 1, 12),
       maximumDate: new Date(today.getFullYear() - 15, today.getMonth(), today.getDate(), 12),
     };
   }, []);
@@ -82,41 +70,12 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
     }
   };
 
-  useEffect(() => {
-    const nik = draft.nik.replace(/\D/g, '');
-    const requestId = ++nikRequestId.current;
-    if (nikLocked || nik.length !== 16) {
-      const idleTimer = setTimeout(() => setNikCheck({status: 'idle', message: ''}), 0);
-      return () => clearTimeout(idleTimer);
-    }
-    const checkingTimer = setTimeout(() => setNikCheck({status: 'checking', message: 'Memeriksa ketersediaan NIK...'}), 0);
-    const timer = setTimeout(() => {
-      void onboardingApi.checkNik(nik).then(result => {
-        if (requestId !== nikRequestId.current) return;
-        if (!result.available || result.status === 'active_user') {
-          setNikCheck({status: 'invalid', message: result.message});
-        } else if (result.status === 'reused_deleted' || result.hasBlacklist) {
-          setNikCheck({status: 'warning', message: result.message});
-        } else {
-          setNikCheck({status: 'valid', message: result.message});
-        }
-      }).catch(error => {
-        if (requestId !== nikRequestId.current) return;
-        setNikCheck({status: 'error', message: toAppApiError(error).message});
-      });
-    }, 450);
-    return () => {
-      clearTimeout(checkingTimer);
-      clearTimeout(timer);
-    };
-  }, [draft.nik, nikLocked]);
-
   const continueWhenNikValid = () => {
-    if (nikCheck.status === 'checking') {
+    if (nikCheck?.status === 'checking') {
       setLocalOverlay({kind: 'error', title: 'NIK Sedang Diperiksa', message: 'Tunggu hingga pemeriksaan NIK selesai.'});
       return;
     }
-    if (nikCheck.status === 'invalid' || nikCheck.status === 'error') {
+    if (nikCheck?.status === 'invalid') {
       setLocalOverlay({kind: 'error', title: 'NIK Belum Dapat Digunakan', message: nikCheck.message || 'Periksa kembali NIK Anda.'});
       return;
     }
@@ -168,23 +127,17 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
           keyboardType="number-pad"
           maxLength={16}
           placeholder="Contoh: 3275010101900001"
-          error={errors.nik}
+          error={nikError || (nikCheck?.status === 'invalid' ? nikCheck.message : undefined)}
         />
         <View style={styles.nikNotice}>
           <Ionicons name="alert-circle-outline" size={16} color="#2563EB" style={styles.nikNoticeIcon} />
           <Text style={styles.nikNoticeText}>silahkan lengkapi NIK dan unggah KTP apabila sudah tersedia</Text>
         </View>
         <Text style={styles.nikWarning}>NIK tidak dapat diedit setelah disimpan.</Text>
-        {nikCheck.status !== 'idle' ? (
-          <View style={[styles.nikStatus, nikCheck.status === 'invalid' || nikCheck.status === 'error' ? styles.nikStatusError : nikCheck.status === 'warning' ? styles.nikStatusWarning : styles.nikStatusValid]}>
-            {nikCheck.status === 'checking'
-              ? <Ionicons name="sync-outline" size={15} color="#8DBBFF" />
-              : <Ionicons name={nikCheck.status === 'invalid' || nikCheck.status === 'error' ? 'alert-circle-outline' : nikCheck.status === 'warning' ? 'warning-outline' : 'checkmark-circle-outline'} size={15} color={nikCheck.status === 'invalid' || nikCheck.status === 'error' ? '#FF8A98' : nikCheck.status === 'warning' ? '#FACC15' : '#5EE2AE'} />}
-            <Text style={styles.nikStatusText}>{nikCheck.message}</Text>
-          </View>
-        ) : null}
+        {!nikError && nikCheck?.status !== 'invalid' && <IdentityFeedback feedback={nikCheck} />}
         <TextField label="Nama Lengkap" required value={draft.fullName} onChangeText={value => setField('fullName', value)} placeholder="Contoh: Andi Permana" error={errors.fullName} />
-      <TextField label="Email" required disabled value={draft.email} placeholder="Email akun" />
+      <TextField label="Email" disabled value={draft.email} placeholder="Email akun" />
+      <IdentityFeedback feedback={emailCheck} />
       <SelectField label="Jenis Kelamin" required value={draft.gender} onChange={value => setField('gender', value as OnboardingDraft['gender'])} options={genderOptions} placeholder="Pilih jenis kelamin" error={errors.gender} />
       <View style={[styles.columns, width < 390 && styles.columnsNarrow]}>
         <View style={styles.column}><TextField label="Tempat Lahir" required value={draft.birthPlace} onChangeText={value => setField('birthPlace', value)} placeholder="Contoh: Jakarta" error={errors.birthPlace} /></View>
@@ -195,14 +148,14 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
       <TextField label="No. Handphone / WhatsApp" required value={phone}
         onChangeText={value => setField('phone', normalizePhone(value).slice(0, 15))}
         keyboardType="phone-pad" placeholder="628xxxxxxxxxx"
-        error={wrongPrefix ? 'Tolong masukkan nomor HP yang valid' : checked && !checked.available ? checked.message : errors.phone} />
-      {checked?.available && <Text style={styles.nikStatusText}>{checked.message}</Text>}
-      <AddressFields label="Alamat KTP" value={draft.identityAddress} onChange={address => dispatch({type: 'set-address', target: 'identityAddress', address})} error={errors.identityAddress} />
+        error={phoneError || (phoneCheck?.status === 'invalid' ? phoneCheck.message : undefined)} />
+      {!phoneError && phoneCheck?.status !== 'invalid' && <IdentityFeedback feedback={phoneCheck} />}
+      <AddressFields label="Alamat KTP" value={draft.identityAddress} onChange={address => dispatch({type: 'set-address', target: 'identityAddress', address})} errors={errors} errorPrefix="identityAddress" error={errors.identityAddress} />
       <AddressFields
         label="Alamat Domisili"
         disabled={draft.domicileSameAsIdentity}
         value={draft.domicileAddress}
-        error={errors.domicileAddress}
+        errors={errors} errorPrefix="domicileAddress" error={errors.domicileAddress}
         onChange={address => dispatch({type: 'set-address', target: 'domicileAddress', address})}
         afterAddressLine={(
           <View style={styles.sameAddress} testID="same-address-after-domicile">
@@ -269,11 +222,6 @@ const styles = StyleSheet.create({
   nikNoticeIcon: {marginTop: 2},
   nikNoticeText: {flex: 1, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, lineHeight: 20, color: '#1E3A8A'},
   nikWarning: {color: '#FACC15', marginBottom: 14},
-  nikStatus: {marginTop: -8, marginBottom: 14, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, flexDirection: 'row', alignItems: 'flex-start', gap: 7},
-  nikStatusValid: {backgroundColor: '#073B45'},
-  nikStatusWarning: {backgroundColor: '#4A3B08'},
-  nikStatusError: {backgroundColor: '#4B1930'},
-  nikStatusText: {flex: 1, fontFamily: 'PlusJakartaSans_400Regular', color: 'white', fontSize: 10, lineHeight: 15},
   itemCard: {backgroundColor: 'white', borderRadius: 11, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 9},
   itemIcon: {width: 28, height: 28, borderRadius: 14, backgroundColor: '#E8F1FF', alignItems: 'center', justifyContent: 'center'},
   itemCopy: {flex: 1, minWidth: 0},

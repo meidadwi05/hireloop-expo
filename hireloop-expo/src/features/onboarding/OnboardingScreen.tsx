@@ -39,6 +39,7 @@ const backendFieldMap: Record<string, string> = {
   avatar_path: 'avatarPath',
   avatar: 'avatarPath',
   ktp_path: 'ktpPath',
+  nik_ktp: 'nik',
   nik: 'nik',
   full_name: 'fullName',
   nama_lengkap: 'fullName',
@@ -63,15 +64,25 @@ const backendFieldMap: Record<string, string> = {
   educations: 'educations',
   pengalaman_kerja: 'experiences',
   skills: 'skills',
+  profile_files: 'certifications',
+  sertifikasi: 'certifications',
+  persetujuan: 'acceptedTerms',
+  bersedia_posisi_sesuai: 'acceptedMatching',
 };
+
+function issueKey(path: PropertyKey[]) {
+  const key = String(path[0]);
+  return key.endsWith('Address') && path[1] ? path.slice(0, 2).join('.') : key;
+}
 
 function backendErrors(error: unknown): Record<string, string> {
   if (!error || typeof error !== 'object') return {};
   const validation = (error as {validationErrors?: Record<string, string[]>}).validationErrors ?? {};
   const mapped: Record<string, string> = {};
   Object.entries(validation).forEach(([path, messages]) => {
-    const root = path.split('.')[0];
-    const field = backendFieldMap[root] ?? root;
+    const [root, child] = path.split('.');
+    const group = backendFieldMap[root] ?? root;
+    const field = child && group.endsWith('Address') ? group + '.' + child.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase()) : group;
     mapped[field] ??= messages[0] ?? 'Periksa kembali nilai ini.';
   });
   return mapped;
@@ -99,12 +110,33 @@ export function OnboardingScreen() {
   const [overlay, setOverlay] = useState<ActionOverlay | null>(null);
   const [nikLocked, setNikLocked] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
-  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [submittedErrors, setSubmittedErrors] = useState<Record<string, string>>({});
   const [state, dispatch] = useReducer(onboardingReducer, {
     step: 1,
     draft: createEmptyOnboardingDraft(user?.full_name ?? ''),
     submitting: false,
   });
+
+  const production = Boolean(user?.prod_candidate || isProductionOnboarding(currentData));
+  const [errorDraft, setErrorDraft] = useState(state.draft);
+  const setFormErrors = useCallback((messages: Record<string, string>) => {
+    setErrorDraft(state.draft);
+    setSubmittedErrors(messages);
+  }, [state.draft]);
+  const formErrors = useMemo(() => {
+    if (state.draft === errorDraft || !Object.keys(submittedErrors).length) return submittedErrors;
+    const validation = state.step === 1 ? validatePersonalStep(state.draft, production) : validateWorkStep(state.draft);
+    const messages: Record<string, string> = {};
+    for (const [path, message] of Object.entries(submittedErrors)) {
+      const key = path.split('.')[0] as keyof typeof state.draft;
+      if (errorDraft[key] === state.draft[key]) messages[path] = message;
+    }
+    validation.error?.issues.forEach(issue => {
+      const key = issueKey(issue.path);
+      if (submittedErrors[key]) messages[key] ??= issue.message;
+    });
+    return messages;
+  }, [state, submittedErrors, errorDraft, production]);
 
   useEffect(() => {
     mounted.current = true;
@@ -153,7 +185,6 @@ export function OnboardingScreen() {
   }, [state.step]);
 
   const majors = useMemo(() => normalizeMasterOptions(onboarding.majors.data), [onboarding.majors.data]);
-  const production = useMemo(() => Boolean(user?.prod_candidate || isProductionOnboarding(currentData)), [currentData, user?.prod_candidate]);
   const notify = useCallback((status: 'success' | 'error', title: string, message: string) => {
     setPendingAction(null);
     setOverlay({kind: status, title, message});
@@ -170,10 +201,10 @@ export function OnboardingScreen() {
         if (!mounted.current || currentActionId !== actionId.current) return;
         setPendingAction(null);
         const nextErrors = backendErrors(error);
-        if (Object.keys(nextErrors).some(key => Object.values(backendFieldMap).includes(key) && !['experiences', 'skills'].includes(key))) {
+        if (Object.keys(nextErrors).some(key => Object.values(backendFieldMap).includes(key.split('.')[0]) && !['experiences', 'skills', 'certifications', 'acceptedTerms', 'acceptedMatching'].includes(key))) {
           dispatch({type: 'set-step', step: 1});
         }
-        if (Object.keys(nextErrors).length) setFormErrors(current => ({...current, ...nextErrors}));
+        if (Object.keys(nextErrors).length) setFormErrors(nextErrors);
         setOverlay({
           kind: 'error',
           title: feedback.errorTitle ?? 'Gagal Menyimpan',
@@ -181,7 +212,7 @@ export function OnboardingScreen() {
         });
       }
     })();
-  }, []);
+  }, [setFormErrors]);
   const closeOverlay = useCallback(() => {
     const nextAction = pendingAction;
     setOverlay(null);
@@ -231,7 +262,7 @@ export function OnboardingScreen() {
     const result = validatePersonalStep(state.draft, production);
     if (!result.success) {
       const nextErrors: Record<string, string> = {};
-      result.error.issues.forEach(issue => { nextErrors[String(issue.path[0])] ??= issue.message; });
+      result.error.issues.forEach(issue => { nextErrors[issueKey(issue.path)] ??= issue.message; });
       setFormErrors(nextErrors);
       notify('error', 'Data Belum Lengkap', firstValidationMessage(result.error));
       return;
@@ -259,7 +290,7 @@ export function OnboardingScreen() {
     const result = validateWorkStep(state.draft);
     if (!result.success) {
       const nextErrors: Record<string, string> = {};
-      result.error.issues.forEach(issue => { nextErrors[String(issue.path[0])] ??= issue.message; });
+      result.error.issues.forEach(issue => { nextErrors[issueKey(issue.path)] ??= issue.message; });
       setFormErrors(nextErrors);
       notify('error', 'Data Belum Lengkap', firstValidationMessage(result.error));
       return;

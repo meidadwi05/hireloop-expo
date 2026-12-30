@@ -26,13 +26,24 @@ export function CertificationModal({visible, initialValue, onCancel, onSave}: {
 }) {
   const [value, setValue] = useState<CertificationDraft>(() => initialValue ? {...initialValue} : emptyCertification());
   const [file, setFile] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
+  const [attempted, setAttempted] = useState(false);
+  const fieldErrors: Record<string, string> = {};
+  const certificate = value.type === 'certification';
+  if (!value.name.trim()) fieldErrors.name = certificate ? 'Nama sertifikasi wajib diisi' : 'Nama file wajib diisi';
+  if (certificate) {
+    if (!value.issuer.trim()) fieldErrors.issuer = 'Nama organisasi wajib diisi';
+    if (!value.issuedDate) fieldErrors.issuedDate = 'Tanggal terbit wajib diisi';
+    if (value.credentialId.length > 255) fieldErrors.credentialId = 'ID kredensial maksimal 255 karakter';
+    if (!value.noExpiry && value.expiredDate && value.expiredDate < value.issuedDate) {
+      fieldErrors.expiredDate = 'Tanggal kedaluwarsa harus setelah tanggal terbit';
+    }
+  }
   const [error, setError] = useState('');
   const [uploadError, setUploadError] = useState('');
   const [uploading, setUploading] = useState(false);
 
   const update = <K extends keyof CertificationDraft>(field: K, next: CertificationDraft[K]) => {
     setValue(current => ({...current, [field]: next}));
-    setError('');
   };
 
   const pickFile = async () => {
@@ -52,22 +63,10 @@ export function CertificationModal({visible, initialValue, onCancel, onSave}: {
   };
 
   const save = async () => {
-    if (!value.name.trim()) {
-      setError('Nama dokumen wajib diisi.');
-      return;
-    }
-    if (value.type === 'certification' && (!value.issuer.trim() || !value.issuedDate)) {
-      setError('Penerbit dan tanggal terbit sertifikat wajib diisi.');
-      return;
-    }
-    if (!value.noExpiry && value.expiredDate && value.expiredDate < value.issuedDate) {
-      setError('Tanggal kedaluwarsa harus setelah tanggal terbit.');
-      return;
-    }
-    if (!file && !value.remotePath) {
-      setError('Pilih dokumen sertifikat (PDF, JPG, atau PNG).');
-      return;
-    }
+    setAttempted(true);
+    const missingFile = !file && !value.remotePath;
+    if (missingFile) setError('Dokumen wajib diunggah (PDF, JPG, atau PNG).');
+    if (missingFile || Object.keys(fieldErrors).length) return;
     setUploading(true);
     try {
       let next = value;
@@ -116,13 +115,13 @@ export function CertificationModal({visible, initialValue, onCancel, onSave}: {
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
               <View style={styles.segmented}>{(['document', 'certification'] as const).map(type => <Pressable key={type} onPress={() => update('type', type)} style={[styles.segment, value.type === type && styles.segmentActive]}><Text style={[styles.segmentText, value.type === type && styles.segmentTextActive]}>{type === 'document' ? 'Dokumen' : 'Sertifikasi'}</Text></Pressable>)}</View>
-              <TextField tone="light" label={value.type === 'document' ? 'Nama Dokumen' : 'Nama Sertifikat'} required value={value.name} onChangeText={next => update('name', next)} placeholder={value.type === 'document' ? 'Contoh: CV terbaru' : 'Contoh: Google Data Analytics'} />
+              <TextField tone="light" label={value.type === 'document' ? 'Nama Dokumen' : 'Nama Sertifikat'} required error={attempted ? fieldErrors.name : undefined} value={value.name} onChangeText={next => update('name', next)} placeholder={value.type === 'document' ? 'Contoh: CV terbaru' : 'Contoh: Google Data Analytics'} />
               {value.type === 'certification' ? <>
-                <TextField tone="light" label="Penerbit" required value={value.issuer} onChangeText={next => update('issuer', next)} placeholder="Nama lembaga penerbit" />
-                <DateField tone="light" label="Tanggal Terbit" required value={value.issuedDate} onChange={next => update('issuedDate', next)} maximumDate={new Date()} />
-                <DateField tone="light" label="Tanggal Kedaluwarsa (Opsional)" disabled={value.noExpiry} value={value.expiredDate} onChange={next => update('expiredDate', next)} minimumDate={isoToLocalDate(value.issuedDate) ?? undefined} />
+                <TextField tone="light" label="Penerbit" required error={attempted ? fieldErrors.issuer : undefined} value={value.issuer} onChangeText={next => update('issuer', next)} placeholder="Nama lembaga penerbit" />
+                <DateField tone="light" label="Tanggal Terbit" required error={attempted ? fieldErrors.issuedDate : undefined} value={value.issuedDate} onChange={next => update('issuedDate', next)} maximumDate={new Date()} />
+                <DateField tone="light" label="Tanggal Kedaluwarsa (Opsional)" disabled={value.noExpiry} error={attempted ? fieldErrors.expiredDate : undefined} value={value.expiredDate} onChange={next => update('expiredDate', next)} minimumDate={isoToLocalDate(value.issuedDate) ?? undefined} />
                 <CheckboxField tone="light" label="Tidak memiliki tanggal kedaluwarsa" checked={value.noExpiry} onChange={next => { update('noExpiry', next); if (next) update('expiredDate', ''); }} />
-                <TextField tone="light" label="ID Kredensial (Opsional)" value={value.credentialId} onChangeText={next => update('credentialId', next)} placeholder="ID kredensial" />
+                <TextField tone="light" label="ID Kredensial (Opsional)" error={attempted ? fieldErrors.credentialId : undefined} value={value.credentialId} onChangeText={next => update('credentialId', next)} placeholder="ID kredensial" />
               </> : null}
               <FormFieldPressable accessibilityRole="button" accessibilityLabel="Pilih dokumen sertifikat" containerStyle={styles.fileButton} onPress={pickFile}>
                 <Ionicons name="cloud-upload-outline" size={23} color="#087BFF" />

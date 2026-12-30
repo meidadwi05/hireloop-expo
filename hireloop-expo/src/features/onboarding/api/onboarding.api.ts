@@ -154,27 +154,36 @@ export const onboardingApi = {
     return {path: String(data.avatar_path ?? ''), url: String(data.avatar_url ?? '')};
   },
 
-  async checkPhone(raw: string) {
+  async checkEmail(email: string): Promise<NikAvailabilityResult> {
+    const response = await httpClient.get('/prod-candidate/onboarding/check-email', {params: {email}});
+    const root = record(response.data);
+    const data = record(root.data ?? root);
+    return availabilityResult(data, data.available ? 'Email valid.' : 'Email tidak valid.');
+  },
+
+  async checkPhone(raw: string): Promise<NikAvailabilityResult & {phone: string}> {
     const phone = normalizePhone(raw);
     const response = await httpClient.get('/prod-candidate/onboarding/check-phone', {params: {phone}});
     const root = record(response.data);
     const data = record(root.data ?? root);
-    const available = data.available === true;
-    return {phone, available, message: String(data.message || (available ? 'Nomor HP tersedia.' : 'Nomor HP tidak tersedia.'))};
+    return {phone, ...availabilityResult(data, data.available ? 'Nomor HP valid.' : 'Nomor HP tidak tersedia.')};
   },
 
   async checkNik(nik: string): Promise<NikAvailabilityResult> {
     const response = await httpClient.get('/prod-candidate/onboarding/check-nik', {params: {nik}});
     const root = record(response.data);
     const data = record(root.data ?? root);
-    return {
-      available: Boolean(data.available),
-      status: ['active_user', 'reused_deleted', 'fresh'].includes(String(data.status))
-        ? String(data.status) as NikAvailabilityResult['status']
-        : null,
-      hasBlacklist: Boolean(data.has_blacklist),
-      isBanned: Boolean(data.is_banned),
-      message: String(data.message ?? (data.available ? 'NIK tersedia.' : 'NIK tidak dapat digunakan.')),
-    };
+    return availabilityResult(data, data.available ? 'NIK tersedia.' : 'NIK tidak dapat digunakan.');
   },
 };
+
+function availabilityResult(data: Record<string, unknown>, fallback: string): NikAvailabilityResult {
+  const status = data.status;
+  return {
+    available: data.available === true && status !== 'active_user',
+    status: status === 'fresh' || status === 'reused_deleted' || status === 'active_user' ? status : null,
+    hasBlacklist: Boolean(data.has_blacklist),
+    isBanned: Boolean(data.is_banned),
+    message: String(data.message || fallback),
+  };
+}

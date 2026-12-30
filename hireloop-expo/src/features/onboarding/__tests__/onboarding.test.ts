@@ -41,6 +41,25 @@ function completeDraft(): OnboardingDraft {
 }
 
 describe('onboarding domain', () => {
+  test('reports all missing personal fields even when production NIK is absent', () => {
+    const result = validatePersonalStep(createEmptyOnboardingDraft(), true);
+    const paths = result.error?.issues.map(issue => issue.path.join('.'));
+    expect(paths).toEqual(expect.arrayContaining(['nik', 'avatarPath', 'fullName', 'birthDate', 'birthPlace', 'gender', 'maritalStatus', 'phone', 'educations', 'identityAddress.provinceCode', 'domicileAddress.villageCode']));
+  });
+
+  test('uses the KTP address only when requested', () => {
+    const draft = {...completeDraft(), domicileAddress: emptyAddress()};
+    expect(validatePersonalStep(draft).success).toBe(true);
+    expect(validatePersonalStep({...draft, domicileSameAsIdentity: false}).success).toBe(false);
+  });
+
+  test('reports missing consents, skills, availability and long credentials together', () => {
+    const draft = completeDraft();
+    draft.certifications[0].credentialId = 'x'.repeat(256);
+    const result = validateWorkStep({...draft, acceptedMatching: false, acceptedTerms: false, availability: '', skills: []});
+    expect(result.error?.issues.map(issue => issue.path.join('.'))).toEqual(expect.arrayContaining(['acceptedMatching', 'acceptedTerms', 'availability', 'skills', 'certifications.0.credentialId']));
+  });
+
   test('reads account fields and normalizes name for final submission', () => {
     const draft = mapCurrentOnboarding({data: {full_name: '  Andi   Putra ', nik: '1234567890123456', avatar_path: 'photo.jpg'}});
     expect(draft).toMatchObject({nik: '1234567890123456', avatarPath: 'photo.jpg'});
