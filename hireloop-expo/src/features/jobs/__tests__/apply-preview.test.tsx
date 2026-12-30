@@ -20,7 +20,7 @@ it('previews the existing profile photo and restores it after cancelling a repla
   jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({
     canceled: false, assets: [{uri: 'file:///new.jpg', width: 100, height: 100, mimeType: 'image/jpeg'}],
   });
-  fireEvent.press(screen.getByText('Ganti dari galeri'));
+  fireEvent.press(screen.getByRole('button', {name: 'Pilih dari Galeri'}));
   const cancel = await screen.findByText('Batalkan pilihan');
   expect(preview()).toBe('file:///new.jpg');
   fireEvent.press(cancel);
@@ -30,6 +30,7 @@ it('previews the existing profile photo and restores it after cancelling a repla
 it('does not allow a missing required photo to be skipped', () => {
   const screen = render(<CompleteIdentityModal visible onClose={jest.fn()} onSaved={jest.fn()}
     identity={{nik: true, ktp: false, avatar: true, requireNik: true, requireKtp: true}} />);
+  expect(screen.getByRole('button', {name: 'Pilih dari Galeri', disabled: false})).toBeTruthy();
   expect(screen.queryByLabelText('Pratinjau foto profil')).toBeNull();
   expect(screen.queryByText('Upload KTP')).toBeNull();
   expect(screen.getByRole('button', {name: 'Simpan dan Lanjutkan', disabled: true})).toBeTruthy();

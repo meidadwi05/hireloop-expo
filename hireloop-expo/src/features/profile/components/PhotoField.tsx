@@ -85,8 +85,13 @@ export function PhotoField({application, savedUri, avatar, limit = 5, disabled, 
         <Ionicons name="camera-outline" size={18} color="white" />
         <Text style={a.white}>{avatar ? 'Ambil Foto' : 'Ambil Foto KTP'}</Text>
       </Pressable>
-      {!!uri && <View style={a.actions}>
-        <Pressable disabled={busy || disabled} onPress={() => pick(false)}><Text style={a.link}>Ganti dari galeri</Text></Pressable>
+      {avatar && <Pressable accessibilityRole="button" disabled={busy || disabled} onPress={() => pick(false)}
+        style={({pressed}) => [a.camera, a.gallery, pressed && {backgroundColor: '#DBEAFE'}, (busy || disabled) && {opacity: 0.55}]}>
+        <Ionicons name="images-outline" size={18} color="#1D4ED8" />
+        <Text style={[a.white, {color: '#1D4ED8'}]}>Pilih dari Galeri</Text>
+      </Pressable>}
+      {!!uri && (!avatar || value) && <View style={a.actions}>
+        {!avatar && <Pressable disabled={busy || disabled} onPress={() => pick(false)}><Text style={a.link}>Ganti dari galeri</Text></Pressable>}
         {value && <Pressable disabled={busy || disabled} onPress={() => onChange()}><Text style={[a.link, a.error]}>Batalkan pilihan</Text></Pressable>}
       </View>}
       {!!error && <Text style={a.error}>{error}</Text>}
@@ -120,6 +125,7 @@ const a = StyleSheet.create({
   photo: {width: '100%', height: 130},
   camera: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 42, padding: 8, borderRadius: 8, backgroundColor: '#2563EB'},
   white: {fontFamily: 'PlusJakartaSans_600SemiBold', color: '#FFFFFF', fontSize: 13},
+  gallery: {borderWidth: 1, borderColor: '#2563EB', backgroundColor: '#EFF6FF'},
   actions: {flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly'},
   link: {color: '#1D4ED8', padding: 6, fontSize: 12},
   error: {color: '#B42318', fontSize: 12},

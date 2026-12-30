@@ -13,6 +13,16 @@ jest.mock('../../profile/components/PhotoField', () => {
     avatar ? null : <Text onPress={() => onChange({uri: 'file:///ktp.jpg', name: 'ktp.jpg', mimeType: 'image/jpeg'})}>Pilih KTP</Text>};
 });
 
+it('rejects an unreadable image and blocks saving even when NIK is already stored', async () => {
+  jest.mocked(onboardingApi.uploadKtp).mockResolvedValueOnce({extracted: {}, path: '', url: ''});
+  const screen = render(<CompleteIdentityModal visible onClose={jest.fn()} onSaved={jest.fn()}
+    identity={{nik: false, ktp: true, avatar: false, requireNik: true, requireKtp: true}} />);
+  fireEvent.press(screen.getByText('Pilih KTP'));
+  expect(await screen.findByText(/Foto KTP tidak valid/)).toBeTruthy();
+  expect(screen.getByRole('button', {name: 'Simpan dan Lanjutkan', disabled: true})).toBeTruthy();
+  expect(profileApi.completeIdentity).not.toHaveBeenCalled();
+});
+
 it('previews OCR and fills the required NIK without submitting the application', async () => {
   const nik = '1234567890123456';
   jest.mocked(onboardingApi.uploadKtp).mockResolvedValueOnce({extracted: {nik}, path: '', url: ''});

@@ -39,22 +39,28 @@ export function CompleteIdentityModal({identity, avatarUrl, hasNik, visible, onC
   const [avatar, setAvatar] = useState<UploadInput>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [scanError, setScanError] = useState('');
   const [scanning, setScanning] = useState(false);
   async function chooseKtp(input?: UploadInput) {
     setError('');
     if (previewNik && nik === previewNik) setNik('');
     setPreviewNik('');
-    setKtp(input);
+    setScanError('');
+    setKtp(undefined);
     if (!input) return;
     setScanning(true);
     try {
       const {extracted} = await onboardingApi.uploadKtp(input, 'preview');
       const digits = String(extracted.nik ?? '').replace(/\D/g, '');
+      if (digits.length !== 16) throw new Error('Foto KTP tidak valid. NIK tidak terbaca.');
+      setKtp(input);
       setPreviewNik(digits);
       if (identity.nik) setNik(digits);
     } catch (err) {
-      setKtp(undefined);
-      setError(toAppApiError(err).message);
+      const code = (err as {response?: {data?: {error_code?: string}}})?.response?.data?.error_code;
+      setScanError(code === 'INVALID_KTP_OCR_FAILED'
+        ? 'OCR gagal memproses foto. Coba lagi dengan foto yang jelas atau ulangi beberapa saat lagi.'
+        : toAppApiError(err).message);
     } finally {
       setScanning(false);
     }
@@ -104,6 +110,7 @@ export function CompleteIdentityModal({identity, avatarUrl, hasNik, visible, onC
             </View>
             {identity.ktp && <PhotoField application limit={5} value={ktp} onChange={chooseKtp} disabled={saving || scanning} />}
             {showKtp && !identity.ktp && <Text style={s.body}>Foto KTP sudah tersimpan dan tidak dapat diubah.</Text>}
+            {!!scanError && <Text accessibilityRole="alert" style={s.error}>{scanError}</Text>}
             {scanning && <Text style={s.body}>Memeriksa foto KTP...</Text>}
             {ktp && !scanning && <Text style={s.body}>Pratinjau KTP. Foto belum disimpan.</Text>}
             <PhotoField application avatar savedUri={identity.avatar ? undefined : profile?.avatarUrl || avatarUrl} value={avatar} onChange={setAvatar} disabled={saving} />

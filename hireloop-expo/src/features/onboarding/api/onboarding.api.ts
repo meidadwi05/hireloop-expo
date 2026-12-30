@@ -145,7 +145,7 @@ export const onboardingApi = {
     const raw = record(data.extracted) as KtpExtractedData;
     const extracted = {...raw, nik: String(raw.nik ?? '').replace(/\D/g, '')};
     if (root.success === false || extracted.nik.length !== 16) {
-      throw new Error(String(root.message && root.success === false ? root.message : 'NIK tidak terbaca. Pilih foto KTP yang lebih jelas.'));
+      throw new Error(String(root.message && root.success === false ? root.message : 'Foto KTP tidak valid. NIK tidak terbaca. Pilih foto KTP yang lebih jelas.'));
     }
     if (mode === 'preview') return {path: '', url: '', extracted};
     if (!data.ktp_path) throw new Error('Foto KTP belum tersimpan. Silakan coba lagi.');
