@@ -13,12 +13,12 @@ export function IdentityNotice({variant, onEdit}: Props) {
     <View testID="identity-notice" style={[styles.box, styles[variant]]}>
       <View style={[styles.row, (profile || variant === 'apply') && styles.wide]}>
         {variant !== 'edit' && (
-          <Ionicons name={variant === 'apply' ? 'card-outline' : 'alert-circle-outline'}
+          <Ionicons name="alert-circle-outline"
             size={profile ? 20 : 16} color="#2563EB" style={styles.icon} />
         )}
         <View style={styles.copy}>
           {profile && <Text style={styles.title}>Lengkapi Data NIK & KTP</Text>}
-          <Text style={styles.body}>{identityNotice}</Text>
+          <Text style={styles.body}>{variant === 'apply' ? 'Silakan lengkapi NIK dan unggah KTP apabila sudah tersedia' : identityNotice}</Text>
         </View>
       </View>
       {profile && (

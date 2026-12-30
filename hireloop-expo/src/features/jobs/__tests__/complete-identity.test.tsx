@@ -5,12 +5,12 @@ import {profileApi} from '../../profile/api/profile.api';
 import {CompleteIdentityModal} from '../components/CompleteIdentityModal';
 
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
-jest.mock('../../profile/api/profile.api', () => ({profileApi: {completeIdentity: jest.fn()}}));
+jest.mock('../../profile/api/profile.api', () => ({profileApi: {get: async () => ({nik: '', avatarUrl: 'https://example.test/profile.jpg'}), completeIdentity: jest.fn()}}));
 jest.mock('../../onboarding/api/onboarding.api', () => ({onboardingApi: {uploadKtp: jest.fn()}}));
 jest.mock('../../profile/components/PhotoField', () => {
   const {Text} = jest.requireActual<typeof import('react-native')>('react-native');
-  return {PhotoField: ({onChange}: {onChange: (file: unknown) => void}) =>
-    <Text onPress={() => onChange({uri: 'file:///ktp.jpg', name: 'ktp.jpg', mimeType: 'image/jpeg'})}>Pilih KTP</Text>};
+  return {PhotoField: ({avatar, onChange}: {avatar?: boolean; onChange: (file: unknown) => void}) =>
+    avatar ? null : <Text onPress={() => onChange({uri: 'file:///ktp.jpg', name: 'ktp.jpg', mimeType: 'image/jpeg'})}>Pilih KTP</Text>};
 });
 
 it('previews OCR and fills the required NIK without submitting the application', async () => {

@@ -8,7 +8,7 @@ import {JobDetailScreen} from '../components/JobDetailScreen';
 import {mapCandidateJobsPage, mapJobDetail} from '../jobs.mapper';
 
 jest.mock('expo-image-picker', () => ({}));
-jest.mock('../../profile/api/profile.api', () => ({profileApi: {}}));
+jest.mock('../../profile/api/profile.api', () => ({profileApi: {get: async () => ({avatarUrl: 'https://example.test/avatar.jpg', nik: ''})}}));
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('expo-router', () => ({router: {replace: jest.fn()}}));
 jest.mock('../../notifications/push-notifications', () => ({offerRecruitmentPushPermission: jest.fn().mockResolvedValue(undefined)}));
@@ -111,8 +111,10 @@ it('requests a missing photo before showing documents', async () => {
 it('requests only the missing required KTP', async () => {
   const screen = renderDetail([], {nik: false, ktp: false, avatar: true}, true);
   fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang'}));
-  expect(await screen.findByText('Foto KTP')).toBeTruthy();
-  expect(screen.queryByText('Ambil Foto')).toBeNull();
+  expect(await screen.findByText('Upload KTP')).toBeTruthy();
+  expect((await screen.findByLabelText('Pratinjau foto profil')).props.source.uri).toBe('https://example.test/avatar.jpg');
+  expect(screen.getByText('Foto Profil')).toBeTruthy();
+  expect(screen.getByRole('button', {name: 'Simpan dan Lanjutkan', disabled: true})).toBeTruthy();
   expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
 });
 
@@ -127,14 +129,14 @@ it('never asks for an already stored KTP when the vacancy requires it', async ()
   fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang'}));
   expect(await screen.findByText('Ambil Foto')).toBeTruthy();
   expect(screen.queryByText('Kamera KTP')).toBeNull();
-  expect(screen.queryByText('Foto KTP')).toBeNull();
+  expect(screen.queryByText('Upload KTP')).toBeNull();
 });
 
 it('shows an age popup before identity completion and leaves apply available', async () => {
   const screen = renderDetail([], {nik: false, ktp: false, avatar: false}, true, '2020-01-01');
   fireEvent.press(await screen.findByRole('button', {name: 'Lamar sekarang', disabled: false}));
   expect(await screen.findByText('Usia minimal untuk lowongan ini adalah 18 tahun 1 bulan.')).toBeTruthy();
-  expect(screen.queryByText('Lengkapi Identitas')).toBeNull();
+  expect(screen.queryByText('Lengkapi Identitas & Profil')).toBeNull();
   expect(screen.queryByText('Form Persyaratan Lamaran')).toBeNull();
   expect(jobsApi.apply).not.toHaveBeenCalled();
   fireEvent.press(screen.getByText('OK'));

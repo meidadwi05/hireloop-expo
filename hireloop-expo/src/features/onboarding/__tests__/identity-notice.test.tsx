@@ -9,7 +9,7 @@ it.each(['personal', 'edit', 'onboarding', 'apply'] as const)('shows the short b
   const screen = render(<IdentityNotice variant={variant} />);
   const box = StyleSheet.flatten(screen.getByTestId('identity-notice').props.style);
   expect(box).toMatchObject({borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 12});
-  const text = screen.getByText('silahkan lengkapi NIK dan unggah KTP apabila sudah tersedia');
+  const text = screen.getByText(/silah?kan lengkapi NIK dan unggah KTP apabila sudah tersedia/i);
   expect(StyleSheet.flatten(text.props.style)).toMatchObject({color: '#1E3A8A', fontSize: 12});
 });
 

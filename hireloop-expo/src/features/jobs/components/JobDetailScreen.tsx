@@ -289,6 +289,8 @@ export function JobDetailScreen({source, id}: JobDetailScreenProps) {
       {identity && (
         <CompleteIdentityModal
           identity={identity}
+          avatarUrl={applyAccess.candidate?.avatar_url}
+          hasNik={applyAccess.candidate?.identity?.nik}
           visible
           onClose={() => setIdentity(null)}
           onSaved={resumeApplication}
