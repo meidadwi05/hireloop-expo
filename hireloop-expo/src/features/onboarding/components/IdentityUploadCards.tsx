@@ -27,7 +27,9 @@ function CameraAction({label, onPress, disabled, testID}: {label: string; onPres
   );
 }
 
-export function IdentityUploadCards({stored, ktpPath, ktpUrl, avatarUrl, onKtpUploaded, onAvatarUploaded}: {
+export function IdentityUploadCards({initialNoKtp, onNoKtpChange, stored, ktpPath, ktpUrl, avatarUrl, onKtpUploaded, onAvatarUploaded}: {
+  initialNoKtp?: boolean;
+  onNoKtpChange?: (value: boolean) => void;
   stored?: boolean;
   ktpPath: string;
   ktpUrl: string;
@@ -38,7 +40,7 @@ export function IdentityUploadCards({stored, ktpPath, ktpUrl, avatarUrl, onKtpUp
   const {width} = useWindowDimensions();
   const compact = width < 390;
   const [uploading, setUploading] = useState<UploadTarget | null>(null);
-  const [noKtp, setNoKtp] = useState(false);
+  const [noKtp, setNoKtp] = useState(initialNoKtp ?? false);
   const ktpLocked = Boolean(stored || ktpPath || ktpUrl);
   const selecting = useRef(false);
   const [overlay, setOverlay] = useState<ActionOverlay | null>(null);
@@ -99,7 +101,7 @@ export function IdentityUploadCards({stored, ktpPath, ktpUrl, avatarUrl, onKtpUp
           <View style={styles.headerIcon}><Ionicons name="document-text-outline" size={19} color={COLORS.white} /></View>
           <View style={styles.headerCopy}><Text style={styles.title}>Foto KTP</Text><Text style={styles.subtitle}>{ktpLocked ? 'Foto KTP tidak dapat diubah.' : 'Isi data diri otomatis dari foto KTP'}</Text></View>
         </View>
-        {!ktpLocked && !uploading && <CheckboxField label="Tidak memiliki KTP" checked={noKtp} onChange={setNoKtp} />}
+        {!ktpLocked && !uploading && <CheckboxField label="Tidak memiliki KTP" checked={noKtp} onChange={value => { setNoKtp(value); onNoKtpChange?.(value); }} />}
         {ktpLocked ? (
           <View style={styles.dropZone}>
             {!!ktpUrl && <Image source={{uri: ktpUrl}} resizeMode="contain" style={styles.ktpPreview} />}

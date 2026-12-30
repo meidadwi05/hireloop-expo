@@ -85,6 +85,7 @@ export type MasterOption = {
 export type OnboardingDraft = {
   email: string;
   nik: string;
+  noKtp: boolean;
   ktpPath: string;
   ktpUrl: string;
   avatarPath: string;
@@ -188,6 +189,7 @@ export function createEmptyOnboardingDraft(fullName = ''): OnboardingDraft {
   return {
     email: '',
     nik: '',
+    noKtp: false,
     ktpPath: '',
     ktpUrl: '',
     avatarPath: '',

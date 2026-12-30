@@ -13,11 +13,12 @@ function selectedSkill(skill: SkillOption) {
 export function onboardingReducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
   switch (action.type) {
     case 'hydrate':
-      return {...state, draft: action.draft};
+      return {...state, draft: action.draft.hasNoExperience ? {...action.draft, experiences: []} : action.draft};
     case 'set-step':
       return {...state, step: action.step};
     case 'set-field': {
       const draft = {...state.draft, [action.field]: action.value};
+      if (action.field === 'hasNoExperience' && action.value) draft.experiences = [];
       if (action.field === 'domicileSameAsIdentity' && action.value === true) {
         draft.domicileAddress = {...state.draft.identityAddress};
       }

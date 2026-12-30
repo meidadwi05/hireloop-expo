@@ -33,9 +33,12 @@ function normalizeMasterOptions(input: unknown): MasterOption[] {
   }).filter(option => option.value);
 }
 
-type PendingAction = 'step-2' | 'home' | null;
+type PendingAction = 'home' | null;
 
 const backendFieldMap: Record<string, string> = {
+  avatar_path: 'avatarPath',
+  avatar: 'avatarPath',
+  ktp_path: 'ktpPath',
   nik: 'nik',
   full_name: 'fullName',
   nama_lengkap: 'fullName',
@@ -88,11 +91,13 @@ export function OnboardingScreen() {
   const onboarding = useOnboarding(refreshUser);
   const currentData = onboarding.current.data;
   const currentLoading = onboarding.current.isLoading;
+  const scroll = useRef<ScrollView>(null);
   const hydrated = useRef(false);
   const mounted = useRef(true);
   const actionId = useRef(0);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [overlay, setOverlay] = useState<ActionOverlay | null>(null);
+  const [nikLocked, setNikLocked] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [state, dispatch] = useReducer(onboardingReducer, {
@@ -115,17 +120,18 @@ export function OnboardingScreen() {
     void (async () => {
       const localDraft = user?.id ? await loadOnboardingDraft(user.id) : null;
       if (!mounted.current) return;
+      const server = mapCurrentOnboarding(currentData, user?.full_name ?? '');
+      const savedNik = /^\d{16}$/.test(server.nik) ? server.nik : '';
+      setNikLocked(Boolean(savedNik));
       if (localDraft) {
-        const server = mapCurrentOnboarding(currentData);
         const storedKtp = server.ktpPath || server.ktpUrl || user?.identity?.ktp
           ? {ktpPath: server.ktpPath, ktpUrl: server.ktpUrl}
           : {};
-        dispatch({type: 'hydrate', draft: {...localDraft.draft, ...storedKtp, email: localDraft.draft.email || user?.email || ''}});
+        dispatch({type: 'hydrate', draft: {...localDraft.draft, ...storedKtp, nik: savedNik || localDraft.draft.nik || '', email: localDraft.draft.email || user?.email || ''}});
         dispatch({type: 'set-step', step: localDraft.step});
       } else if (currentData) {
-        const serverDraft = mapCurrentOnboarding(currentData, user?.full_name ?? '');
         const registerDraft = user?.email ? await loadRegisterContactDraft(user.email) : null;
-        dispatch({type: 'hydrate', draft: {...serverDraft, email: serverDraft.email || user?.email || '', phone: serverDraft.phone || registerDraft?.phone || ''}});
+        dispatch({type: 'hydrate', draft: {...server, email: server.email || user?.email || '', phone: server.phone || registerDraft?.phone || ''}});
       } else if (user?.email) {
         const registerDraft = await loadRegisterContactDraft(user.email);
         dispatch({type: 'hydrate', draft: {...createEmptyOnboardingDraft(user.full_name), email: user.email, phone: registerDraft?.phone || ''}});
@@ -141,6 +147,10 @@ export function OnboardingScreen() {
     }, 350);
     return () => clearTimeout(timer);
   }, [draftReady, state.draft, state.step, user?.id]);
+
+  useEffect(() => {
+    scroll.current?.scrollTo({y: 0, animated: false});
+  }, [state.step]);
 
   const majors = useMemo(() => normalizeMasterOptions(onboarding.majors.data), [onboarding.majors.data]);
   const production = useMemo(() => Boolean(user?.prod_candidate || isProductionOnboarding(currentData)), [currentData, user?.prod_candidate]);
@@ -160,6 +170,9 @@ export function OnboardingScreen() {
         if (!mounted.current || currentActionId !== actionId.current) return;
         setPendingAction(null);
         const nextErrors = backendErrors(error);
+        if (Object.keys(nextErrors).some(key => Object.values(backendFieldMap).includes(key) && !['experiences', 'skills'].includes(key))) {
+          dispatch({type: 'set-step', step: 1});
+        }
         if (Object.keys(nextErrors).length) setFormErrors(current => ({...current, ...nextErrors}));
         setOverlay({
           kind: 'error',
@@ -173,9 +186,7 @@ export function OnboardingScreen() {
     const nextAction = pendingAction;
     setOverlay(null);
     setPendingAction(null);
-    if (nextAction === 'step-2') {
-      dispatch({type: 'set-step', step: 2});
-    } else if (nextAction === 'home') {
+    if (nextAction === 'home') {
       void (async () => {
         try {
           if (user?.id) await clearOnboardingDraft(user.id);
@@ -196,9 +207,9 @@ export function OnboardingScreen() {
   }, [onboarding, pendingAction, user]);
   useEffect(() => {
     if (overlay?.kind !== 'success') return;
-    const timer = setTimeout(closeOverlay, 1400);
+    const timer = setTimeout(closeOverlay, pendingAction === 'home' ? 2000 : 1400);
     return () => clearTimeout(timer);
-  }, [closeOverlay, overlay?.kind]);
+  }, [closeOverlay, overlay?.kind, pendingAction]);
   const goBack = () => {
     if (state.step === 2) dispatch({type: 'set-step', step: 1});
     else setConfirmExit(true);
@@ -216,7 +227,7 @@ export function OnboardingScreen() {
       if (mounted.current) notify('error', 'Gagal Keluar', 'Silakan coba lagi.');
     }
   };
-  const continueToWork = () => {
+  const continueToWork = async () => {
     const result = validatePersonalStep(state.draft, production);
     if (!result.success) {
       const nextErrors: Record<string, string> = {};
@@ -226,15 +237,23 @@ export function OnboardingScreen() {
       return;
     }
     setFormErrors({});
-    setPendingAction('step-2');
-    runAction({
-      loadingMessage: 'Menyimpan data diri...',
-      successTitle: 'Data Diri Tersimpan!',
-      successMessage: 'Informasi pribadi tersimpan. Lanjutkan dengan pengalaman kerja.',
-    }, async () => {
-      await onboarding.savePersonal(state.draft, production);
-      await clearRegisterContactDraft();
-    });
+    setOverlay({kind: 'loading', message: 'Memeriksa data diri...'});
+    try {
+      const phone = await onboarding.savePersonal(state.draft, production);
+      if (!mounted.current) return;
+      if (!phone.available) {
+        setFormErrors({phone: phone.message});
+        notify('error', 'Periksa Nomor HP', phone.message);
+        return;
+      }
+      if (production) setNikLocked(true);
+      setOverlay(null);
+      dispatch({type: 'set-step', step: 2});
+    } catch (error) {
+      if (!mounted.current) return;
+      setFormErrors(backendErrors(error));
+      notify('error', 'Periksa Data Diri', actionErrorMessage(error));
+    }
   };
   const finish = () => {
     const result = validateWorkStep(state.draft);
@@ -256,6 +275,7 @@ export function OnboardingScreen() {
       dispatch({type: 'submitting', value: true});
       try {
         await onboarding.submit(state.draft, production);
+        await clearRegisterContactDraft().catch(() => undefined);
       } finally {
         dispatch({type: 'submitting', value: false});
       }
@@ -265,13 +285,14 @@ export function OnboardingScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <StatusBar style="light" />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.page, width > 720 && styles.desktopPage]}>
           <OnboardingHero step={state.step} onBack={goBack} />
           <OnboardingProgress step={state.step} />
           <View style={[styles.formWrap, width < 390 && styles.formWrapNarrow]}>
             {!draftReady ? <ActivityIndicator accessibilityLabel="Memuat data diri" color="white" /> : state.step === 1 ? (
               <PersonalDataStep
+                nikLocked={nikLocked}
                 storedKtp={user?.identity?.ktp}
                 production={production}
                 draft={state.draft}

@@ -58,7 +58,7 @@ export function WorkExperienceStep({draft, dispatch, skills, experienceOptions, 
     <View style={[styles.card, width < 390 && styles.cardNarrow]}>
       <View style={styles.sectionTitle}><Ionicons name="briefcase-outline" size={27} color="#2F7FFF" /><Text style={styles.sectionTitleText}>Pengalaman Kerja</Text></View>
 
-      <AddField label="Pengalaman Kerja" required placeholder={draft.experiences.length ? 'Tambah pengalaman lainnya' : 'Belum ada pengalaman ditambahkan'} onPress={() => openExperience()} />
+      <AddField disabled={draft.hasNoExperience} label="Pengalaman Kerja" required placeholder={draft.experiences.length ? 'Tambah pengalaman lainnya' : 'Belum ada pengalaman ditambahkan'} onPress={() => openExperience()} />
       {errors.experiences ? <Text style={styles.inlineError}>{errors.experiences}</Text> : null}
       {draft.experiences.map(item => (
         <View key={item.id} style={styles.itemCard}>
@@ -74,6 +74,8 @@ export function WorkExperienceStep({draft, dispatch, skills, experienceOptions, 
 
       <SkillMultiSelect options={skills} selected={draft.skills} onToggle={skill => dispatch({type: 'toggle-skill', skill})} onToggleCustom={name => dispatch({type: 'toggle-custom-skill', name})} error={errors.skills} />
 
+      <SelectField label="Status Ketersediaan Kerja" required error={errors.availability} value={draft.availability} onChange={value => setField('availability', value as OnboardingDraft['availability'])} options={availabilityOptions} placeholder="Pilih status ketersediaan" />
+
       <AddField label="Dokumen & Sertifikasi (Opsional)" placeholder={draft.certifications.length ? 'Tambah berkas lainnya' : 'Belum ada berkas ditambahkan'} onPress={() => openCertification()} />
       {draft.certifications.map(item => (
         <View key={item.id} style={styles.itemCard}>
@@ -86,10 +88,11 @@ export function WorkExperienceStep({draft, dispatch, skills, experienceOptions, 
         </View>
       ))}
 
-      <SelectField label="Status Ketersediaan Kerja" required value={draft.availability} onChange={value => setField('availability', value as OnboardingDraft['availability'])} options={availabilityOptions} placeholder="Pilih status ketersediaan" />
       <View style={styles.consentBox}>
         <CheckboxField required label="Saya memahami dan bersedia mengikuti ketentuan yang berlaku." checked={draft.acceptedTerms} onChange={value => setField('acceptedTerms', value)} />
+        {errors.acceptedTerms ? <Text style={styles.inlineError}>{errors.acceptedTerms}</Text> : null}
         <CheckboxField required label="Saya bersedia dipertimbangkan untuk posisi yang sesuai dengan profil saya." checked={draft.acceptedMatching} onChange={value => setField('acceptedMatching', value)} />
+        {errors.acceptedMatching ? <Text style={styles.inlineError}>{errors.acceptedMatching}</Text> : null}
       </View>
       <View style={styles.actions}>
         <Pressable disabled={submitting} accessibilityRole="button" onPress={onBack} style={styles.backButton}><Text style={styles.backText}>Kembali</Text></Pressable>

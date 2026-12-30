@@ -20,7 +20,7 @@ export function SkillMultiSelect({options, selected, onToggle, onToggleCustom, e
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
-  const canAddCustom = allowCustom && query.trim().length >= 2
+  const canAddCustom = allowCustom && query.trim().length >= 2 && query.trim().length <= 100
     && !options.some(option => option.name.toLowerCase() === normalizedQuery)
     && !selected.some(skill => skill.name.toLowerCase() === normalizedQuery);
   const filtered = useMemo(() => options.filter(option => (

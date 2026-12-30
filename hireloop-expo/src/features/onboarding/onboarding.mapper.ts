@@ -100,8 +100,8 @@ export function normalizeExperienceOptions(input: unknown): ExperienceOption[] {
 export function mapCurrentOnboarding(input: unknown, fallbackName = ''): OnboardingDraft {
   const root = asRecord(input);
   const data = asRecord(root.data ?? root);
-  const user = asRecord(data.user);
-  const seeker = asRecord(data.job_seeker);
+  const user = asRecord(data.user ?? data);
+  const seeker = asRecord(data.job_seeker ?? user.job_seeker);
   const draft = createEmptyOnboardingDraft(asText(user.full_name, fallbackName));
   const educations = Array.isArray(seeker.educations) ? seeker.educations : [];
   const experiences = Array.isArray(seeker.pengalaman_kerja)
@@ -113,10 +113,10 @@ export function mapCurrentOnboarding(input: unknown, fallbackName = ''): Onboard
   return {
     ...draft,
     email: asText(user.email),
-    nik: asText(seeker.nik, seeker.nik_ktp),
-    ktpPath: asText(seeker.ktp_path),
-    ktpUrl: asText(seeker.ktp_url),
-    avatarPath: asText(seeker.avatar_path),
+    nik: asText(seeker.nik, seeker.nik_ktp, user.nik, data.nik),
+    ktpPath: asText(seeker.ktp_path, user.ktp_path, data.ktp_path),
+    ktpUrl: asText(seeker.ktp_url, user.ktp_url, data.ktp_url),
+    avatarPath: asText(seeker.avatar_path, user.avatar_path, data.avatar_path),
     avatarUrl: asText(seeker.avatar_url, user.avatar_url, user.google_avatar),
     fullName: asText(user.full_name, seeker.full_name, fallbackName),
     gender: ['male', 'female'].includes(asText(seeker.gender)) ? asText(seeker.gender) as OnboardingDraft['gender'] : '',
@@ -124,7 +124,7 @@ export function mapCurrentOnboarding(input: unknown, fallbackName = ''): Onboard
     birthDate: asText(seeker.birth_date).split('T')[0],
     maritalStatus: ['single', 'married', 'other'].includes(asText(seeker.marital_status))
       ? asText(seeker.marital_status) as OnboardingDraft['maritalStatus'] : '',
-    phone: asText(seeker.phone),
+    phone: asText(seeker.phone, user.phone, data.phone),
     identityAddress: mapAddress(seeker.ktp_address_detail, asText(seeker.ktp_address)),
     domicileAddress: mapAddress(seeker.domicile_address_detail, asText(seeker.address)),
     domicileSameAsIdentity: asBoolean(seeker.same_as_ktp),
@@ -203,7 +203,7 @@ export function isProductionOnboarding(input: unknown): boolean {
 export function toRegularPersonalPayload(draft: OnboardingDraft): Record<string, unknown> {
   const domicile = draft.domicileSameAsIdentity ? draft.identityAddress : draft.domicileAddress;
   return {
-    full_name: draft.fullName.trim(),
+    full_name: draft.fullName.trim().replace(/\s+/g, ' '),
     gender: draft.gender,
     birth_place: draft.birthPlace.trim(),
     birth_date: draft.birthDate,
@@ -254,7 +254,7 @@ export function toProductionPersonalPayload(draft: OnboardingDraft): Record<stri
         ? 'Lainnya'
         : '';
   return {
-    nama_lengkap: draft.fullName.trim(),
+    nama_lengkap: draft.fullName.trim().replace(/\s+/g, ' '),
     jenis_kelamin: productionGender,
     tempat_lahir: draft.birthPlace.trim(),
     tanggal_lahir: draft.birthDate,
@@ -313,7 +313,7 @@ export function toOnboardingPayload(draft: OnboardingDraft): OnboardingPayload {
     nik: draft.nik || null,
     ktp_path: draft.ktpPath || null,
     avatar_path: draft.avatarPath || null,
-    full_name: draft.fullName.trim(),
+    full_name: draft.fullName.trim().replace(/\s+/g, ' '),
     gender: draft.gender as Exclude<typeof draft.gender, ''>,
     birth_place: draft.birthPlace.trim(),
     birth_date: draft.birthDate,
@@ -336,7 +336,7 @@ export function toOnboardingPayload(draft: OnboardingDraft): OnboardingPayload {
       ongoing: item.ongoing,
     })),
     skills: draft.skills.map(item => ({skill_id: item.skillId, custom_name: item.customName, name: item.name})),
-    pengalaman_kerja: draft.experiences.map(item => ({
+    pengalaman_kerja: (draft.hasNoExperience ? [] : draft.experiences).map(item => ({
       experience_list_id: item.experienceListId,
       posisi: item.position.trim(),
       nama_perusahaan: item.companyName.trim(),

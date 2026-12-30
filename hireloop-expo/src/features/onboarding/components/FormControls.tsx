@@ -178,16 +178,16 @@ export function CheckboxField({label, checked, onChange, required, disabled, ton
   );
 }
 
-export function AddField({label, placeholder, onPress, required}: {label: string; placeholder: string; onPress: () => void; required?: boolean}) {
+export function AddField({label, placeholder, onPress, required, disabled}: {disabled?: boolean; label: string; placeholder: string; onPress: () => void; required?: boolean}) {
   return (
     <View style={styles.fieldGroup}>
       <View style={styles.addLabelRow}>
         <FieldLabel label={label} required={required} />
-        <Pressable accessibilityRole="button" accessibilityLabel={`Tambah ${label}`} onPress={onPress} style={styles.addButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Tambah ${label}`} disabled={disabled} onPress={onPress} style={[styles.addButton, disabled && {opacity: 0.4}]}>
           <Ionicons name="add" size={21} color="white" />
         </Pressable>
       </View>
-      <FormFieldPressable accessibilityRole="button" accessibilityLabel={label} containerStyle={styles.addPlaceholder} onPress={onPress}>
+      <FormFieldPressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} containerStyle={styles.addPlaceholder} onPress={onPress}>
         <Text style={styles.placeholder}>{placeholder}</Text>
       </FormFieldPressable>
     </View>

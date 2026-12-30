@@ -21,7 +21,8 @@ import {ActionOverlayModal, type ActionOverlay} from '../../../shared/components
 const genderOptions: MasterOption[] = [{value: 'male', label: 'Laki-laki'}, {value: 'female', label: 'Perempuan'}];
 const maritalOptions: MasterOption[] = [{value: 'single', label: 'Belum Menikah'}, {value: 'married', label: 'Menikah'}, {value: 'other', label: 'Lainnya'}];
 
-export function PersonalDataStep({storedKtp, production, draft, dispatch, majorOptions, majorLoading, majorError, onRetryMajors, onNext, runAction, errors = {}}: {
+export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispatch, majorOptions, majorLoading, majorError, onRetryMajors, onNext, runAction, errors = {}}: {
+  nikLocked?: boolean;
   storedKtp?: boolean;
   production?: boolean;
   draft: OnboardingDraft;
@@ -67,7 +68,7 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
   }, []);
   const setField = <K extends keyof OnboardingDraft>(field: K, value: OnboardingDraft[K]) => dispatch({type: 'set-field', field, value});
   const applyOcr = async (extracted: KtpExtractedData) => {
-    if (extracted.nik) setField('nik', extracted.nik.replace(/\D/g, '').slice(0, 16));
+    if (!nikLocked && extracted.nik) setField('nik', extracted.nik.replace(/\D/g, '').slice(0, 16));
     if (extracted.full_name) setField('fullName', extracted.full_name);
     if (extracted.birth_place) setField('birthPlace', extracted.birth_place);
     if (extracted.birth_date) setField('birthDate', extracted.birth_date);
@@ -85,7 +86,7 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
   useEffect(() => {
     const nik = draft.nik.replace(/\D/g, '');
     const requestId = ++nikRequestId.current;
-    if (nik.length !== 16) {
+    if (nikLocked || nik.length !== 16) {
       const idleTimer = setTimeout(() => setNikCheck({status: 'idle', message: ''}), 0);
       return () => clearTimeout(idleTimer);
     }
@@ -109,7 +110,7 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
       clearTimeout(checkingTimer);
       clearTimeout(timer);
     };
-  }, [draft.nik]);
+  }, [draft.nik, nikLocked]);
 
   const continueWhenNikValid = () => {
     if (nikCheck.status === 'checking') {
@@ -132,7 +133,7 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
     runAction({
       loadingMessage: 'Menyimpan pendidikan...',
       successTitle: 'Berhasil!',
-      successMessage: 'Data pendidikan berhasil disimpan ke profil.',
+      successMessage: 'Pendidikan ditambahkan ke draf pendaftaran.',
     }, () => dispatch({type: 'set-education', education}));
   };
   const removeEducation = (item: EducationDraft) => setEducationToRemove(item);
@@ -142,6 +143,8 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
       <Text style={{color: "white", lineHeight: 20, marginBottom: 12}}>{production ? 'Pendaftaran kandidat produksi memerlukan NIK 16 digit. Gunakan NIK dari Kartu Keluarga (KK) jika KTP belum tersedia.' : identityNotice}</Text>
       <IdentityUploadCards
         avatarUrl={draft.avatarUrl}
+        initialNoKtp={draft.noKtp}
+        onNoKtpChange={value => setField('noKtp', value)}
         stored={storedKtp}
         ktpPath={draft.ktpPath}
         ktpUrl={draft.ktpUrl}
@@ -155,10 +158,13 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
           void applyOcr(result.extracted);
         }}
       />
+      {errors.avatarPath || errors.ktpPath ? <Text style={styles.inlineError}>{errors.avatarPath || errors.ktpPath}</Text> : null}
       <View testID="personal-information-card" style={[styles.card, width < 390 && styles.cardNarrow]}>
         <View style={styles.sectionTitle}><Ionicons name="person-outline" size={25} color="#2F7FFF" /><Text style={styles.sectionTitleText}>Informasi Pribadi</Text></View>
         <TextField
           label="Nomor Induk Kependudukan (NIK)"
+          disabled={nikLocked}
+          required={production}
           value={draft.nik}
           onChangeText={value => setField('nik', value.replace(/\D/g, '').slice(0, 16))}
           keyboardType="number-pad"
@@ -166,6 +172,7 @@ export function PersonalDataStep({storedKtp, production, draft, dispatch, majorO
           placeholder="Contoh: 3275010101900001"
           error={errors.nik}
         />
+        <Text style={{color: '#FACC15'}}>NIK tidak dapat diedit setelah disimpan.</Text>
         {nikCheck.status !== 'idle' ? (
           <View style={[styles.nikStatus, nikCheck.status === 'invalid' || nikCheck.status === 'error' ? styles.nikStatusError : nikCheck.status === 'warning' ? styles.nikStatusWarning : styles.nikStatusValid]}>
             {nikCheck.status === 'checking'

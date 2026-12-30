@@ -98,9 +98,9 @@ export const workStepSchema = z.object({
   hasNoExperience: z.boolean(),
   skills: z.array(z.object({
     skillId: z.number().nullable(),
-    customName: z.string().nullable(),
+    customName: z.string().trim().min(2, 'Keahlian minimal 2 karakter').max(100, 'Keahlian maksimal 100 karakter').nullable(),
     name: z.string().min(1),
-  })).min(1, 'Pilih minimal satu keahlian'),
+  }).refine(skill => Boolean(skill.skillId) !== Boolean(skill.customName), 'Pilih satu keahlian atau masukkan sendiri')).min(1, 'Pilih minimal satu keahlian'),
   certifications: z.array(z.object({
     id: z.string(),
     type: z.enum(['document', 'certification']),

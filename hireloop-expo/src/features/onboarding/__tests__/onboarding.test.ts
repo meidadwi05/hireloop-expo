@@ -41,6 +41,28 @@ function completeDraft(): OnboardingDraft {
 }
 
 describe('onboarding domain', () => {
+  test('reads account fields and normalizes name for final submission', () => {
+    const draft = mapCurrentOnboarding({data: {full_name: '  Andi   Putra ', nik: '1234567890123456', avatar_path: 'photo.jpg'}});
+    expect(draft).toMatchObject({nik: '1234567890123456', avatarPath: 'photo.jpg'});
+    expect(toOnboardingPayload({...completeDraft(), fullName: draft.fullName}).full_name).toBe('Andi Putra');
+  });
+
+  test('clears work history on opt-out and ignores stale entries on restore and submit', () => {
+    const {experiences} = mapCurrentOnboarding({job_seeker: {pengalaman_kerja: [{company_name: 'ABC'}]}});
+    expect(experiences).toHaveLength(1);
+    const draft = {...completeDraft(), experiences};
+    const state: OnboardingState = {step: 2, submitting: false, draft: {...draft, hasNoExperience: false}};
+    expect(onboardingReducer(state, {type: 'set-field', field: 'hasNoExperience', value: true}).draft.experiences).toEqual([]);
+    expect(onboardingReducer(state, {type: 'hydrate', draft}).draft.experiences).toEqual([]);
+    expect(toOnboardingPayload(draft).pengalaman_kerja).toEqual([]);
+  });
+
+  test.each([1, 2, 100, 101])('checks custom skill length %i', length => {
+    const name = 'a'.repeat(length);
+    const skills = [{skillId: null, name, customName: name}];
+    expect(validateWorkStep({...completeDraft(), skills}).success).toBe(length >= 2 && length <= 100);
+  });
+
   test('menghitung usia sebelum dan sesudah ulang tahun', () => {
     expect(calculateAge('2000-10-22', new Date(2026, 9, 21))).toBe(25);
     expect(calculateAge('2000-10-20', new Date(2026, 9, 21))).toBe(26);
