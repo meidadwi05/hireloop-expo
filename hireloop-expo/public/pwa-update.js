@@ -1,10 +1,10 @@
 (function () {
   if (!('serviceWorker' in navigator)) return;
 
-  var reloadKey = 'hireloop-sw-reloaded';
-  var hadControllerAtStart = Boolean(navigator.serviceWorker.controller);
-  var isReloading = false;
-  var alreadyReloaded = false;
+  const reloadKey = 'hireloop-sw-reloaded';
+  const hadControllerAtStart = Boolean(navigator.serviceWorker.controller);
+  let isReloading = false;
+  let alreadyReloaded = false;
 
   try {
     alreadyReloaded = sessionStorage.getItem(reloadKey) === '1';
