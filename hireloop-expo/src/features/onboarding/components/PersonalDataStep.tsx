@@ -1,5 +1,4 @@
 import {normalizePhone, validPhone} from '../phone';
-import {identityNotice} from '../../identity';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {LinearGradient} from 'expo-linear-gradient';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
@@ -173,7 +172,7 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
         />
         <View style={styles.nikNotice}>
           <Ionicons name="alert-circle-outline" size={16} color="#2563EB" style={styles.nikNoticeIcon} />
-          <Text style={styles.nikNoticeText}>{production ? 'Pendaftaran kandidat produksi memerlukan NIK 16 digit. Gunakan NIK dari Kartu Keluarga (KK) jika KTP belum tersedia.' : identityNotice}</Text>
+          <Text style={styles.nikNoticeText}>silahkan lengkapi NIK dan unggah KTP apabila sudah tersedia</Text>
         </View>
         <Text style={styles.nikWarning}>NIK tidak dapat diedit setelah disimpan.</Text>
         {nikCheck.status !== 'idle' ? (
