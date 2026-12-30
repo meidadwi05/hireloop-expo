@@ -140,7 +140,6 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
 
   return (
     <View testID="personal-data-step" style={styles.stepContent}>
-      <Text style={{color: "white", lineHeight: 20, marginBottom: 12}}>{production ? 'Pendaftaran kandidat produksi memerlukan NIK 16 digit. Gunakan NIK dari Kartu Keluarga (KK) jika KTP belum tersedia.' : identityNotice}</Text>
       <IdentityUploadCards
         avatarUrl={draft.avatarUrl}
         initialNoKtp={draft.noKtp}
@@ -172,7 +171,11 @@ export function PersonalDataStep({nikLocked, storedKtp, production, draft, dispa
           placeholder="Contoh: 3275010101900001"
           error={errors.nik}
         />
-        <Text style={{color: '#FACC15'}}>NIK tidak dapat diedit setelah disimpan.</Text>
+        <View style={styles.nikNotice}>
+          <Ionicons name="alert-circle-outline" size={16} color="#2563EB" style={styles.nikNoticeIcon} />
+          <Text style={styles.nikNoticeText}>{production ? 'Pendaftaran kandidat produksi memerlukan NIK 16 digit. Gunakan NIK dari Kartu Keluarga (KK) jika KTP belum tersedia.' : identityNotice}</Text>
+        </View>
+        <Text style={styles.nikWarning}>NIK tidak dapat diedit setelah disimpan.</Text>
         {nikCheck.status !== 'idle' ? (
           <View style={[styles.nikStatus, nikCheck.status === 'invalid' || nikCheck.status === 'error' ? styles.nikStatusError : nikCheck.status === 'warning' ? styles.nikStatusWarning : styles.nikStatusValid]}>
             {nikCheck.status === 'checking'
@@ -259,6 +262,14 @@ const styles = StyleSheet.create({
   columnsNarrow: {flexDirection: 'column', gap: 0},
   column: {flex: 1, minWidth: 0},
   sameAddress: {marginBottom: 10},
+  nikNotice: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 10,
+    borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 12,
+    backgroundColor: '#EFF6FF', paddingHorizontal: 16, paddingVertical: 12, marginBottom: 8,
+  },
+  nikNoticeIcon: {marginTop: 2},
+  nikNoticeText: {flex: 1, fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, lineHeight: 20, color: '#1E3A8A'},
+  nikWarning: {color: '#FACC15', marginBottom: 14},
   nikStatus: {marginTop: -8, marginBottom: 14, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 9, flexDirection: 'row', alignItems: 'flex-start', gap: 7},
   nikStatusValid: {backgroundColor: '#073B45'},
   nikStatusWarning: {backgroundColor: '#4A3B08'},
