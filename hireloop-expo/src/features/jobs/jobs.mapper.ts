@@ -185,7 +185,7 @@ export function mapJobCard(entry: unknown, index = 0): CandidateJobCard {
     minAge: asOptionalNumber(job.usia_minimal),
     minAgeMonths: asOptionalNumber(job.usia_minimal_bulan),
     maxAge: asOptionalNumber(job.usia_maximal ?? job.usia_maksimal),
-    ageLabel: formatAgeRequirement(job.usia_minimal, job.usia_maximal ?? job.usia_maksimal),
+    ageLabel: formatAgeRequirement(job.usia_minimal, job.usia_maximal ?? job.usia_maksimal, job.usia_minimal_bulan),
     key: `${source}:${id}`,
     source,
     shareCode: asText(job.share_code) || undefined,
@@ -293,10 +293,14 @@ function formatGenderRequirement(value: unknown): string {
   return asText(value);
 }
 
-function formatAgeRequirement(minValue: unknown, maxValue: unknown): string {
+function formatAgeRequirement(minValue: unknown, maxValue: unknown, monthValue: unknown): string {
   const min = asOptionalNumber(minValue);
   const max = asOptionalNumber(maxValue);
-  if (min === 18) return max ? 'Usia 18 tahun 1 bulan - ' + max + ' tahun' : 'Usia minimal 18 tahun 1 bulan';
+  const months = Math.max(min === 18 ? 1 : 0, Math.min(11, asOptionalNumber(monthValue) ?? 0));
+  if (min !== null && months) {
+    const label = `${min} tahun ${months} bulan`;
+    return max ? `Usia ${label} - ${max} tahun` : `Usia minimal ${label}`;
+  }
   if (min !== null && max !== null) return `Usia ${min} - ${max} tahun`;
   if (min !== null) return `Usia minimal ${min} tahun`;
   if (max !== null) return `Usia maksimal ${max} tahun`;
@@ -324,7 +328,7 @@ function formatExperienceRequirement(value: unknown, noExperience: unknown): str
 function productionQualifications(job: Record<string, unknown>): string[] {
   return uniqueItems([
     formatGenderRequirement(job.gender),
-    formatAgeRequirement(job.usia_minimal, job.usia_maximal ?? job.usia_maksimal),
+    formatAgeRequirement(job.usia_minimal, job.usia_maximal ?? job.usia_maksimal, job.usia_minimal_bulan),
     formatEducationRequirement(job.pendidikan_minimal),
     formatExperienceRequirement(job.pengalaman, job.tanpa_pengalaman),
   ].filter(Boolean));

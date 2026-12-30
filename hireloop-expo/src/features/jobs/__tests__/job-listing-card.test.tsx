@@ -1,4 +1,4 @@
-import {fireEvent, render} from '@testing-library/react-native';
+import {fireEvent, render, waitFor} from '@testing-library/react-native';
 import React from 'react';
 import {StyleSheet} from 'react-native';
 
@@ -112,6 +112,21 @@ describe('JobListingCard', () => {
     expect(onApply).not.toHaveBeenCalled();
     expect(onOpen).not.toHaveBeenCalled();
   });
+});
+
+it('uses the latest birth date after profile updates and ignores stale data on failure', async () => {
+  const onApply = jest.fn();
+  const refresh = jest.fn()
+    .mockResolvedValueOnce({isError: true, data: {birth_date: '2020-01-01'}})
+    .mockResolvedValueOnce({isError: false, data: {birth_date: '1999-01-01'}});
+  const screen = render(<JobListingCard iconLayout={iconLayout} job={job} birthDate="2020-01-01" refreshCandidate={refresh}
+    saved={false} onApply={onApply} onOpen={jest.fn()} onShare={jest.fn()} onToggleSaved={jest.fn()} />);
+  fireEvent.press(screen.getByText('Lamar sekarang'));
+  expect(await screen.findByText('Gagal Memeriksa Profil')).toBeTruthy();
+  expect(onApply).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText('OK'));
+  fireEvent.press(screen.getByText('Lamar sekarang'));
+  await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
 });
 
 it('keeps Lamar enabled and shows an age popup only after tapping', () => {

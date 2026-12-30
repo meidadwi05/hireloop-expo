@@ -10,17 +10,20 @@ export type VacancyRules = {
 };
 
 export function ageError(birth: string | null | undefined, job: VacancyRules, today = new Date()) {
-  const [year, month, day] = (birth ?? '').slice(0, 10).split('-').map(Number);
+  const [year, month, day] = (birth ?? '').trim().slice(0, 10).split('-').map(Number);
   const date = new Date(year, month - 1, day);
   if (!year || date.getMonth() !== month - 1 || date.getDate() !== day) {
     return 'Tanggal lahir belum tersedia di profil Anda sehingga usia tidak dapat diverifikasi.';
   }
-  const min = Math.max(18, job.minAge || 18);
-  const months = min === 18 ? Math.max(1, job.minAgeMonths ?? 0) : 0;
+  const years = job.minAge ?? 0;
+  const extraMonths = Math.max(0, Math.min(11, job.minAgeMonths ?? 0));
+  const useVacancy = years * 12 + extraMonths >= 18 * 12 + 1;
+  const min = useVacancy ? years : 18;
+  const months = useVacancy ? extraMonths : 1;
   if (today < new Date(year + min, month - 1 + months, day)) {
     return 'Usia minimal untuk lowongan ini adalah ' + min + ' tahun' + (months ? ' ' + months + ' bulan.' : '.');
   }
-  if (job.maxAge && today >= new Date(year + job.maxAge + 1, month - 1, day)) {
+  if (job.maxAge && job.maxAge > 0 && today >= new Date(year + job.maxAge + 1, month - 1, day)) {
     return 'Usia maksimal untuk lowongan ini adalah ' + job.maxAge + ' tahun.';
   }
   return '';

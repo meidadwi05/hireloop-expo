@@ -34,6 +34,7 @@ export function useDashboardHome() {
   return {
     applications,
     candidate: candidate.candidate,
+    refreshCandidate: candidate.refetch,
     interviews: selectUpcomingInterviews(dashboard.data?.interviews ?? []),
     jobs: jobs.data ?? [],
     unread: unread.data ?? 0,

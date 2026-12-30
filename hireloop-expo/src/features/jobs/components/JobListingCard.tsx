@@ -1,4 +1,4 @@
-import {useApplicationAge} from './use-application-age';
+import {useApplicationAge, type RefreshCandidate} from './use-application-age';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {ActionChevron} from '../../../shared/components/ActionChevron';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -17,6 +17,7 @@ type JobListingCardProps = {
   saved: boolean;
   applied?: boolean;
   birthDate?: string | null;
+  refreshCandidate?: RefreshCandidate;
   applyBlocked?: boolean;
   onOpen: () => void;
   onApply: () => void;
@@ -39,6 +40,7 @@ export function JobListingCard({
   saved,
   applied = false,
   birthDate,
+  refreshCandidate,
   applyBlocked = false,
   onOpen,
   onApply,
@@ -50,9 +52,9 @@ export function JobListingCard({
   const compact = width < 360 || fontScale >= 1.2;
   const {overflowLabel, visibleSkills} = getJobCardSkillDisplay(job.skills);
   const applyButton = getJobCardApplyState(applied, applyBlocked);
-  const applyUnavailable = applied || applyBlocked || !job.active;
-
   const age = useApplicationAge();
+  const applyUnavailable = age.checking || applied || applyBlocked || !job.active;
+
   const cardContent = (
     <>
       <View style={styles.header}>
@@ -194,9 +196,7 @@ export function JobListingCard({
           accessibilityRole="button"
           accessibilityState={{disabled: applyUnavailable}}
           disabled={applyUnavailable}
-          onPress={() => {
-            if (birthDate === undefined || !age.blocks(job, birthDate)) onApply();
-          }}
+          onPress={() => void age.checkAndOpen(job, refreshCandidate, birthDate, onApply)}
           style={({pressed}) => [styles.applyButton, compact && styles.buttonCompact, pressed && styles.buttonPressed, !job.active && !applied && styles.disabled]}
           testID="job-listing-apply-button"
         >
